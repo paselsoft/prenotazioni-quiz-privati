@@ -1,0 +1,268 @@
+Option Explicit
+
+' ============================================================================
+' frmModifica - modifica dei dati di una prenotazione (aspetto "app")
+' La UserForm va lasciata vuota: i controlli vengono creati da questo codice.
+' Si apre dalla finestra "Cerca / Sposta / Annulla" (pulsante "Modifica dati").
+' Richiede modModifica, modGestionePrenotazioni e modImpostazioni.
+' ============================================================================
+
+Private txtCognome As MSForms.TextBox
+Private txtNome As MSForms.TextBox
+Private txtTelefono As MSForms.TextBox
+Private txtEmail As MSForms.TextBox
+Private cboPrefisso As MSForms.ComboBox
+Private WithEvents txtMarca As MSForms.TextBox
+Private WithEvents txtDataPratica As MSForms.TextBox
+Private lblScadenza As MSForms.Label
+Private lblMessaggio As MSForms.Label
+Private WithEvents btnSalva As MSForms.CommandButton
+Private WithEvents btnChiudi As MSForms.CommandButton
+
+Private Const BLU As Long = 7949855          ' RGB(31, 78, 121)
+Private Const BLU_TESTO As Long = 6044182    ' RGB(22, 58, 92)
+Private Const GRIGIO As Long = 7562587        ' RGB(91, 101, 115)
+
+Private Sub UserForm_Initialize()
+    Dim dati As Variant, marca As String, p As Variant, i As Long, trovato As Boolean
+    Me.Caption = "Modifica dati della prenotazione"
+    Me.Width = 520
+    Me.Height = 404
+    Me.BackColor = RGB(243, 245, 248)
+
+    Scritta "Modifica dati", 16, 8, 300, 16, True, BLU_TESTO
+    Scritta("* = obbligatorio", 300, 14, 202, 9, False, GRIGIO).TextAlign = fmTextAlignRight
+
+    Riquadro 12, 40, 490, 272
+
+    ' riquadro azzurro con l'esame
+    With Riquadro(26, 52, 462, 40)
+        .BackColor = RGB(234, 242, 251)
+        .BorderColor = RGB(234, 242, 251)
+    End With
+    Scritta "Esame: " & Format$(gModData, "dddd dd/mm/yyyy") & " ore " & Format$(gModOra, "hh:mm"), 36, 55, 440, 10, True, BLU_TESTO
+    Scritta "Per cambiare data o ora usa ""Sposta"" nella finestra Cerca.", 36, 72, 440, 8.5, False, GRIGIO
+
+    Campo "Cognome *", 26, 102, 220
+    Set txtCognome = CampoTesto("txtCognome", 26, 116, 224, 22)
+    Campo "Nome *", 264, 102, 220
+    Set txtNome = CampoTesto("txtNome", 264, 116, 224, 22)
+
+    Campo "Telefono *  (due numeri: separali con /)", 26, 146, 224
+    Set txtTelefono = CampoTesto("txtTelefono", 26, 160, 224, 22)
+    Campo "Email", 264, 146, 220
+    Set txtEmail = CampoTesto("txtEmail", 264, 160, 224, 22)
+
+    Campo "Marca operativa *", 26, 190, 220
+    Set cboPrefisso = Tendina("cboPrefisso", 26, 204, 60)
+    cboPrefisso.Font.Bold = True
+    cboPrefisso.BackColor = RGB(243, 245, 248)
+    cboPrefisso.TabStop = False
+    Set txtMarca = CampoTesto("txtMarca", 90, 204, 160, 22)
+    txtMarca.MaxLength = MarcaCifre()
+    Campo "Registrazione pratica  (gg/mm/aaaa)", 264, 190, 224
+    Set txtDataPratica = CampoTesto("txtDataPratica", 264, 204, 96, 22)
+    txtDataPratica.MaxLength = 10
+    Set lblScadenza = Scritta("", 366, 208, 130, 9, True, RGB(22, 101, 52))
+
+    Set lblMessaggio = Scritta("", 26, 240, 462, 9.5, False, RGB(192, 0, 0))
+    lblMessaggio.Height = 60
+    lblMessaggio.WordWrap = True
+
+    Set btnChiudi = Tasto("btnChiudi", "Annulla", 296, 324, 98, 34, "secondario")
+    btnChiudi.Cancel = True
+    Set btnSalva = Tasto("btnSalva", "Salva", 404, 324, 98, 34, "primario")
+    btnSalva.Default = True
+
+    ' prefissi accettati, quello in uso per primo
+    cboPrefisso.AddItem MarcaPrefisso()
+    For Each p In Split(UCase$(Replace(Replace(Impostazione(IMP_MARCA_ACCETTATI, "01SI;02SI"), ",", ";"), " ", "")), ";")
+        If Len(p) > 0 And p <> MarcaPrefisso() Then cboPrefisso.AddItem p
+    Next p
+    cboPrefisso.ListIndex = 0
+
+    ' dati attuali
+    dati = DatiPrenotazione(gModRiga)
+    txtCognome.Text = dati(0)
+    txtNome.Text = dati(1)
+    txtTelefono.Text = dati(2)
+    txtEmail.Text = dati(3)
+    marca = dati(4)
+    For i = 0 To cboPrefisso.ListCount - 1
+        If Left$(marca, Len(cboPrefisso.List(i))) = cboPrefisso.List(i) Then
+            cboPrefisso.ListIndex = i
+            txtMarca.Text = Mid$(marca, Len(cboPrefisso.List(i)) + 1)
+            trovato = True
+            Exit For
+        End If
+    Next i
+    If Not trovato Then
+        txtMarca.MaxLength = 0
+        txtMarca.Text = marca
+        lblMessaggio.Caption = "La marca attuale (" & marca & ") non e' nel formato previsto: scegli il prefisso e scrivi solo le cifre."
+    End If
+    txtDataPratica.Text = dati(5)
+    If Len(dati(5)) = 0 Then
+        lblScadenza.ForeColor = RGB(154, 52, 18)
+        lblScadenza.Caption = "non presente"
+    End If
+End Sub
+
+' ----------------------------------------------------------- creazione controlli (stile "app")
+Private Function Scritta(ByVal t As String, ByVal l As Single, ByVal tp As Single, ByVal w As Single, ByVal dimensione As Single, ByVal grassetto As Boolean, ByVal colore As Long) As MSForms.Label
+    Dim lb As MSForms.Label
+    Set lb = Me.Controls.Add("Forms.Label.1")
+    lb.Caption = t
+    lb.Left = l: lb.Top = tp: lb.Width = w: lb.Height = dimensione + 8
+    lb.Font.Name = "Segoe UI"
+    lb.Font.Size = dimensione
+    lb.Font.Bold = grassetto
+    lb.ForeColor = colore
+    lb.BackStyle = fmBackStyleTransparent
+    Set Scritta = lb
+End Function
+
+' Etichetta di un campo (grigio scuro, grassetto)
+Private Function Campo(ByVal t As String, ByVal l As Single, ByVal tp As Single, ByVal w As Single) As MSForms.Label
+    Set Campo = Scritta(t, l, tp, w, 9, True, RGB(55, 65, 81))
+End Function
+
+' Riquadro bianco con bordo sottile (sfondo di un pannello)
+Private Function Riquadro(ByVal l As Single, ByVal t As Single, ByVal w As Single, ByVal h As Single) As MSForms.Label
+    Dim lb As MSForms.Label
+    Set lb = Me.Controls.Add("Forms.Label.1")
+    lb.Left = l: lb.Top = t: lb.Width = w: lb.Height = h
+    lb.BackColor = RGB(255, 255, 255)
+    lb.BackStyle = fmBackStyleOpaque
+    lb.BorderStyle = fmBorderStyleSingle
+    lb.BorderColor = RGB(221, 227, 234)
+    lb.Caption = ""
+    Set Riquadro = lb
+End Function
+
+Private Function CampoTesto(ByVal nome As String, ByVal l As Single, ByVal t As Single, ByVal w As Single, ByVal h As Single) As MSForms.TextBox
+    Dim tb As MSForms.TextBox
+    Set tb = Me.Controls.Add("Forms.TextBox.1", nome)
+    tb.Left = l: tb.Top = t: tb.Width = w: tb.Height = h
+    tb.Font.Name = "Segoe UI"
+    tb.Font.Size = 10
+    tb.SpecialEffect = fmSpecialEffectFlat
+    tb.BorderStyle = fmBorderStyleSingle
+    tb.BorderColor = RGB(154, 166, 181)
+    Set CampoTesto = tb
+End Function
+
+Private Function Tendina(ByVal nome As String, ByVal l As Single, ByVal t As Single, ByVal w As Single) As MSForms.ComboBox
+    Dim c As MSForms.ComboBox
+    Set c = Me.Controls.Add("Forms.ComboBox.1", nome)
+    c.Left = l: c.Top = t: c.Width = w: c.Height = 22
+    c.Style = fmStyleDropDownList
+    c.Font.Name = "Segoe UI"
+    c.Font.Size = 10
+    Set Tendina = c
+End Function
+
+' stile: "primario" (blu pieno), "contorno" (bianco, testo blu), "pericolo" (bianco, testo rosso), altrimenti bianco
+Private Function Tasto(ByVal nome As String, ByVal t As String, ByVal l As Single, ByVal tp As Single, ByVal w As Single, ByVal h As Single, ByVal stile As String) As MSForms.CommandButton
+    Dim b As MSForms.CommandButton
+    Set b = Me.Controls.Add("Forms.CommandButton.1", nome)
+    b.Caption = t
+    b.Left = l: b.Top = tp: b.Width = w: b.Height = h
+    b.Font.Name = "Segoe UI"
+    b.Font.Size = 10
+    Select Case stile
+        Case "primario"
+            b.BackColor = BLU: b.ForeColor = RGB(255, 255, 255): b.Font.Bold = True
+        Case "contorno"
+            b.BackColor = RGB(255, 255, 255): b.ForeColor = BLU: b.Font.Bold = True
+        Case "pericolo"
+            b.BackColor = RGB(255, 255, 255): b.ForeColor = RGB(185, 28, 28): b.Font.Bold = True
+        Case Else
+            b.BackColor = RGB(255, 255, 255): b.ForeColor = RGB(31, 41, 55)
+    End Select
+    Set Tasto = b
+End Function
+
+Private Function Lista(ByVal nome As String, ByVal l As Single, ByVal t As Single, ByVal w As Single, ByVal h As Single, ByVal colonne As Long) As MSForms.ListBox
+    Dim ls As MSForms.ListBox
+    Set ls = Me.Controls.Add("Forms.ListBox.1", nome)
+    ls.Left = l: ls.Top = t: ls.Width = w: ls.Height = h
+    ls.ColumnCount = colonne
+    ls.Font.Name = "Segoe UI"
+    ls.Font.Size = 9
+    ls.SpecialEffect = fmSpecialEffectFlat
+    ls.BorderStyle = fmBorderStyleSingle
+    ls.BorderColor = RGB(201, 211, 223)
+    Set Lista = ls
+End Function
+
+' Intestazioni allineate alle colonne della lista (stesse larghezze di ColumnWidths)
+Private Sub Intestazioni(ls As MSForms.ListBox, ByVal titoli As Variant, ByVal larghezze As Variant, ByVal alto As Single)
+    Dim i As Long, x As Single, colonne As String, lb As MSForms.Label
+    x = ls.Left + 9                               ' il testo nella lista parte circa 9 pt dopo il bordo
+    For i = LBound(titoli) To UBound(titoli)
+        colonne = colonne & IIf(i > LBound(titoli), ";", "") & larghezze(i) & " pt"
+        If larghezze(i) > 0 Then Set lb = Scritta(CStr(titoli(i)), x, alto, larghezze(i) - 2, 8, True, GRIGIO)
+        x = x + larghezze(i)
+    Next i
+    ls.ColumnWidths = colonne
+End Sub
+
+' ----------------------------------------------------------- eventi
+Private Sub txtMarca_KeyPress(ByVal KeyAscii As MSForms.ReturnInteger)
+    If txtMarca.MaxLength > 0 Then
+        If KeyAscii >= 32 And (KeyAscii < 48 Or KeyAscii > 57) Then KeyAscii = 0
+    End If
+End Sub
+
+Private Function DataPraticaInserita() As Date
+    Dim t As String
+    t = Trim$(txtDataPratica.Text)
+    If t Like "*/*/*" And IsDate(t) Then DataPraticaInserita = Int(CDate(t))
+End Function
+
+Private Sub txtDataPratica_Change()
+    Dim dp As Date, scad As Date
+    dp = DataPraticaInserita()
+    If dp = 0 Then
+        lblScadenza.Caption = ""
+        Exit Sub
+    End If
+    scad = DateAdd("m", MesiValiditaPratica(), dp)
+    lblScadenza.Caption = "Scadenza: " & Format$(scad, "dd/mm/yyyy")
+    If scad < gModData Then
+        lblScadenza.ForeColor = RGB(192, 0, 0)
+    Else
+        lblScadenza.ForeColor = RGB(22, 101, 52)
+    End If
+End Sub
+
+Private Sub btnSalva_Click()
+    Dim cifre As String, marca As String, dp As Date
+    cifre = Replace(Trim$(txtMarca.Text), " ", "")
+    If txtMarca.MaxLength = 0 Then
+        marca = UCase$(cifre)                         ' marca attuale fuori formato, lasciata com'era
+        If Len(marca) = MarcaCifre() And marca Like String$(MarcaCifre(), "#") Then marca = cboPrefisso.Text & marca
+    Else
+        marca = cboPrefisso.Text & cifre
+    End If
+    If Len(Trim$(txtDataPratica.Text)) > 0 Then
+        dp = DataPraticaInserita()
+        If dp = 0 Then
+            lblMessaggio.Caption = "Data di registrazione della pratica non valida: scrivila come gg/mm/aaaa."
+            txtDataPratica.SetFocus
+            Exit Sub
+        End If
+    End If
+    If Not MarcaValida(marca) Then
+        lblMessaggio.Caption = "Marca operativa non valida: dopo " & cboPrefisso.Text & " servono " & MarcaCifre() & " cifre."
+        txtMarca.SetFocus
+        Exit Sub
+    End If
+    lblMessaggio.Caption = ""
+    If SalvaModifica(txtCognome.Text, txtNome.Text, txtTelefono.Text, txtEmail.Text, marca, dp) Then Unload Me
+End Sub
+
+Private Sub btnChiudi_Click()
+    Unload Me
+End Sub

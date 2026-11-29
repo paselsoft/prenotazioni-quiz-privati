@@ -1,0 +1,541 @@
+Option Explicit
+
+' ============================================================================
+' frmPrenotazione - modulo di prenotazione guidato (aspetto "app")
+' I controlli vengono creati da questo codice all'apertura: la UserForm
+' va lasciata vuota. Richiede modGestionePrenotazioni, modArchiviaPrenotazione,
+' modImpostazioni e modPrimaData.
+' ============================================================================
+
+' --- pannello Candidato
+Private WithEvents txtCerca As MSForms.TextBox
+Private WithEvents lstPersone As MSForms.ListBox
+Private WithEvents btnNuovo As MSForms.CommandButton
+' --- pannello Dati
+Private txtCognome As MSForms.TextBox
+Private txtNome As MSForms.TextBox
+Private txtTelefono As MSForms.TextBox
+Private txtEmail As MSForms.TextBox
+Private cboPrefisso As MSForms.ComboBox
+Private WithEvents txtMarca As MSForms.TextBox
+Private WithEvents txtDataPratica As MSForms.TextBox
+Private lblScadenza As MSForms.Label
+Private lblPrimaData As MSForms.Label
+Private WithEvents btnUsaData As MSForms.CommandButton
+Private WithEvents cboSeduta As MSForms.ComboBox
+Private lblPostazione As MSForms.Label
+Private WithEvents btnT1 As MSForms.CommandButton
+Private WithEvents btnT2 As MSForms.CommandButton
+Private WithEvents btnT3 As MSForms.CommandButton
+Private WithEvents btnT4 As MSForms.CommandButton
+Private WithEvents btnT5 As MSForms.CommandButton
+Private lblMessaggio As MSForms.Label
+Private WithEvents btnPrenota As MSForms.CommandButton
+Private WithEvents btnChiudi As MSForms.CommandButton
+
+' --- stato
+Private mDate() As Date          ' sedute elencate in cboSeduta
+Private mRighe(0 To 4) As Long   ' riga del Calendario di ciascun pulsante turno (0 = nessuno)
+Private mTurno As Long           ' pulsante turno scelto (0-4), -1 = nessuno
+Private mPrimaData As Date
+Private mPrimaRiga As Long
+
+Private Const BLU As Long = 7949855          ' RGB(31, 78, 121)
+Private Const BLU_TESTO As Long = 6044182    ' RGB(22, 58, 92)
+Private Const GRIGIO As Long = 7562587        ' RGB(91, 101, 115)
+
+Private Sub UserForm_Initialize()
+    Dim i As Long
+    Me.Caption = "Nuova prenotazione"
+    Me.Width = 790
+    Me.Height = 560
+    Me.BackColor = RGB(243, 245, 248)
+    mTurno = -1
+
+    ' intestazione
+    Testo "Nuova prenotazione", 16, 8, 300, 16, True, BLU_TESTO
+    Testo("Il posto viene assegnato al momento del salvataggio.   * = obbligatorio", 400, 14, 362, 9, False, GRIGIO).TextAlign = fmTextAlignRight
+
+    ' ---------------- pannello 1: Candidato
+    Pannello 12, 40, 290, 468
+    Testo "1. Candidato", 26, 52, 200, 12, True, BLU_TESTO
+    Testo "Cerca tra i candidati gia' presenti", 26, 76, 260, 9, True, RGB(55, 65, 81)
+    Set txtCerca = Casella("txtCerca", 26, 90, 262)
+    Set lstPersone = Me.Controls.Add("Forms.ListBox.1", "lstPersone")
+    With lstPersone
+        .Left = 26: .Top = 132: .Width = 262: .Height = 232
+        .ColumnCount = 7
+        .Font.Size = 9
+        .BorderColor = RGB(201, 211, 223)
+        .SpecialEffect = fmSpecialEffectFlat
+        .BorderStyle = fmBorderStyleSingle
+    End With
+    Intestazioni lstPersone, Array("Candidato", "Ultimo esame", "Pratica", "", "", "", ""), Array(128, 64, 64, 0, 0, 0, 0), 119
+    Set btnNuovo = Pulsante("btnNuovo", "+  Nuovo candidato", 26, 374, 262, 30, "secondario")
+    With Testo("Scegli un candidato dalla lista: nome, telefono, email e pratica si compilano da soli. Per un candidato nuovo premi ""Nuovo candidato"" e scrivi i dati a destra.", 26, 416, 262, 9, False, GRIGIO)
+        .Height = 60
+        .WordWrap = True
+    End With
+
+    ' ---------------- pannello 2: Dati della prenotazione
+    Pannello 312, 40, 458, 468
+    Testo "2. Dati della prenotazione", 326, 52, 300, 12, True, BLU_TESTO
+
+    Testo "Cognome *", 326, 76, 200, 9, True, RGB(55, 65, 81)
+    Set txtCognome = Casella("txtCognome", 326, 90, 208)
+    Testo "Nome *", 548, 76, 200, 9, True, RGB(55, 65, 81)
+    Set txtNome = Casella("txtNome", 548, 90, 208)
+
+    Testo "Telefono *  (due numeri: separali con /)", 326, 120, 210, 9, True, RGB(55, 65, 81)
+    Set txtTelefono = Casella("txtTelefono", 326, 134, 208)
+    Testo "Email", 548, 120, 200, 9, True, RGB(55, 65, 81)
+    Set txtEmail = Casella("txtEmail", 548, 134, 208)
+
+    Testo "Marca operativa *", 326, 164, 200, 9, True, RGB(55, 65, 81)
+    Set cboPrefisso = Me.Controls.Add("Forms.ComboBox.1", "cboPrefisso")
+    With cboPrefisso
+        .Left = 326: .Top = 178: .Width = 60: .Height = 22
+        .Style = fmStyleDropDownList
+        .Font.Size = 10
+        .Font.Bold = True
+        .BackColor = RGB(243, 245, 248)
+        .TabStop = False
+    End With
+    CaricaPrefissi
+    Set txtMarca = Casella("txtMarca", 390, 178, 144)
+    txtMarca.MaxLength = MarcaCifre()
+    Testo "Registrazione pratica *  (gg/mm/aaaa)", 548, 164, 210, 9, True, RGB(55, 65, 81)
+    Set txtDataPratica = Casella("txtDataPratica", 548, 178, 96)
+    txtDataPratica.MaxLength = 10
+    Set lblScadenza = Testo("", 650, 182, 112, 9, True, RGB(22, 101, 52))
+
+    ' riquadro "Prima data utile"
+    With Pannello(326, 212, 430, 50)
+        .BackColor = RGB(234, 242, 251)
+        .BorderColor = RGB(234, 242, 251)
+    End With
+    Set lblPrimaData = Testo("Scegli un candidato o scrivi la data della pratica: qui comparira' la prima data utile.", 336, 218, 300, 9, True, BLU_TESTO)
+    lblPrimaData.Height = 40
+    lblPrimaData.WordWrap = True
+    lblPrimaData.BackStyle = fmBackStyleTransparent
+    Set btnUsaData = Pulsante("btnUsaData", "Usa questa data", 644, 222, 104, 30, "contorno")
+    btnUsaData.Visible = False
+
+    ' seduta e turni
+    Testo "Seduta *  (solo sedute future con posti liberi)", 326, 272, 300, 9, True, RGB(55, 65, 81)
+    Set cboSeduta = Me.Controls.Add("Forms.ComboBox.1", "cboSeduta")
+    With cboSeduta
+        .Left = 326: .Top = 286: .Width = 290: .Height = 22
+        .Style = fmStyleDropDownList
+        .Font.Size = 10
+    End With
+    Set lblPostazione = Testo("", 626, 290, 136, 9, True, BLU_TESTO)
+
+    Testo "Turno *  (posti liberi)", 326, 318, 300, 9, True, RGB(55, 65, 81)
+    Set btnT1 = PulsanteTurno("btnT1", 0)
+    Set btnT2 = PulsanteTurno("btnT2", 1)
+    Set btnT3 = PulsanteTurno("btnT3", 2)
+    Set btnT4 = PulsanteTurno("btnT4", 3)
+    Set btnT5 = PulsanteTurno("btnT5", 4)
+
+    Set lblMessaggio = Testo("", 326, 392, 430, 10, False, RGB(192, 0, 0))
+    lblMessaggio.Height = 48
+    lblMessaggio.WordWrap = True
+
+    Set btnChiudi = Pulsante("btnChiudi", "Annulla", 548, 462, 98, 34, "secondario")
+    btnChiudi.Cancel = True
+    Set btnPrenota = Pulsante("btnPrenota", "Prenota", 656, 462, 100, 34, "primario")
+    btnPrenota.Default = True
+
+    RiempiSedute cboSeduta, mDate
+    If cboSeduta.ListCount = 0 Then lblMessaggio.Caption = "Non ci sono sedute future con posti liberi nel Calendario."
+    MostraTurni
+    Preseleziona
+    txtDataPratica.Text = Format$(Date, "dd/mm/yyyy")     ' proposta: pratica registrata oggi (si puo' cambiare)
+End Sub
+
+' ----------------------------------------------------------- creazione controlli
+Private Function Testo(ByVal t As String, ByVal l As Single, ByVal tp As Single, ByVal w As Single, ByVal dimensione As Single, ByVal grassetto As Boolean, ByVal colore As Long) As MSForms.Label
+    Dim lb As MSForms.Label
+    Set lb = Me.Controls.Add("Forms.Label.1")
+    lb.Caption = t
+    lb.Left = l: lb.Top = tp: lb.Width = w: lb.Height = dimensione + 8
+    lb.Font.Name = "Segoe UI"
+    lb.Font.Size = dimensione
+    lb.Font.Bold = grassetto
+    lb.ForeColor = colore
+    lb.BackStyle = fmBackStyleTransparent
+    Set Testo = lb
+End Function
+
+' Riquadro bianco con bordo sottile (sfondo di un pannello)
+Private Function Pannello(ByVal l As Single, ByVal t As Single, ByVal w As Single, ByVal h As Single) As MSForms.Label
+    Dim lb As MSForms.Label
+    Set lb = Me.Controls.Add("Forms.Label.1")
+    lb.Left = l: lb.Top = t: lb.Width = w: lb.Height = h
+    lb.BackColor = RGB(255, 255, 255)
+    lb.BackStyle = fmBackStyleOpaque
+    lb.BorderStyle = fmBorderStyleSingle
+    lb.BorderColor = RGB(221, 227, 234)
+    lb.Caption = ""
+    Set Pannello = lb
+End Function
+
+Private Function Casella(ByVal nome As String, ByVal l As Single, ByVal t As Single, ByVal w As Single) As MSForms.TextBox
+    Dim tb As MSForms.TextBox
+    Set tb = Me.Controls.Add("Forms.TextBox.1", nome)
+    tb.Left = l: tb.Top = t: tb.Width = w: tb.Height = 22
+    tb.Font.Name = "Segoe UI"
+    tb.Font.Size = 10
+    tb.SpecialEffect = fmSpecialEffectFlat
+    tb.BorderStyle = fmBorderStyleSingle
+    tb.BorderColor = RGB(154, 166, 181)
+    Set Casella = tb
+End Function
+
+Private Function Pulsante(ByVal nome As String, ByVal t As String, ByVal l As Single, ByVal tp As Single, ByVal w As Single, ByVal h As Single, ByVal stile As String) As MSForms.CommandButton
+    Dim b As MSForms.CommandButton
+    Set b = Me.Controls.Add("Forms.CommandButton.1", nome)
+    b.Caption = t
+    b.Left = l: b.Top = tp: b.Width = w: b.Height = h
+    b.Font.Name = "Segoe UI"
+    b.Font.Size = 10
+    Select Case stile
+        Case "primario"
+            b.BackColor = BLU: b.ForeColor = RGB(255, 255, 255): b.Font.Bold = True
+        Case "contorno"
+            b.BackColor = RGB(255, 255, 255): b.ForeColor = BLU: b.Font.Bold = True
+        Case Else
+            b.BackColor = RGB(255, 255, 255): b.ForeColor = RGB(31, 41, 55)
+    End Select
+    Set Pulsante = b
+End Function
+
+Private Function PulsanteTurno(ByVal nome As String, ByVal i As Long) As MSForms.CommandButton
+    Dim b As MSForms.CommandButton
+    Set b = Pulsante(nome, "", 326 + i * 87, 332, 80, 50, "secondario")
+    b.WordWrap = True
+    b.Visible = False
+    Set PulsanteTurno = b
+End Function
+
+Private Function BottoneTurno(ByVal i As Long) As MSForms.CommandButton
+    Select Case i
+        Case 0: Set BottoneTurno = btnT1
+        Case 1: Set BottoneTurno = btnT2
+        Case 2: Set BottoneTurno = btnT3
+        Case 3: Set BottoneTurno = btnT4
+        Case Else: Set BottoneTurno = btnT5
+    End Select
+End Function
+
+' Intestazioni allineate alle colonne della lista
+Private Sub Intestazioni(lista As MSForms.ListBox, ByVal titoli As Variant, ByVal larghezze As Variant, ByVal alto As Single)
+    Dim i As Long, x As Single, colonne As String, lb As MSForms.Label
+    x = lista.Left + 9
+    For i = LBound(titoli) To UBound(titoli)
+        colonne = colonne & IIf(i > LBound(titoli), ";", "") & larghezze(i) & " pt"
+        If larghezze(i) > 0 Then
+            Set lb = Testo(CStr(titoli(i)), x, alto, larghezze(i) - 2, 8, True, GRIGIO)
+        End If
+        x = x + larghezze(i)
+    Next i
+    lista.ColumnWidths = colonne
+End Sub
+
+' Prefissi accettati (foglio Impostazioni); selezionato quello in uso
+Private Sub CaricaPrefissi()
+    Dim elenco As Variant, p As Variant, inUso As String
+    inUso = MarcaPrefisso()
+    elenco = Split(UCase$(Replace(Replace(Impostazione(IMP_MARCA_ACCETTATI, "01SI;02SI"), ",", ";"), " ", "")), ";")
+    cboPrefisso.AddItem inUso
+    For Each p In elenco
+        If Len(p) > 0 And p <> inUso Then cboPrefisso.AddItem p
+    Next p
+    cboPrefisso.ListIndex = 0
+End Sub
+
+' ----------------------------------------------------------- turni
+' Mostra i pulsanti dei turni della seduta scelta: ora e posti liberi; quelli pieni restano disattivati
+Private Sub MostraTurni()
+    Dim i As Long, t As Variant, b As MSForms.CommandButton
+    For i = 0 To 4
+        mRighe(i) = 0
+        BottoneTurno(i).Visible = False
+    Next i
+    mTurno = -1
+    lblPostazione.Caption = ""
+    If cboSeduta.ListIndex < 0 Then Exit Sub
+    i = 0
+    For Each t In TurniSeduta(mDate(cboSeduta.ListIndex))
+        If i > 4 Then Exit For
+        Set b = BottoneTurno(i)
+        mRighe(i) = t(0)
+        b.Caption = Format$(t(1), "hh:mm") & vbCrLf & IIf(t(2) = 0, "completo", t(2) & IIf(t(2) = 1, " libero", " liberi"))
+        b.Enabled = (t(2) > 0)
+        b.Visible = True
+        i = i + 1
+    Next t
+    ColoraTurni
+End Sub
+
+Private Sub ColoraTurni()
+    Dim i As Long, b As MSForms.CommandButton
+    For i = 0 To 4
+        Set b = BottoneTurno(i)
+        If i = mTurno Then
+            b.BackColor = BLU: b.ForeColor = RGB(255, 255, 255): b.Font.Bold = True
+        Else
+            b.BackColor = RGB(255, 255, 255): b.ForeColor = RGB(31, 41, 55): b.Font.Bold = False
+        End If
+    Next i
+End Sub
+
+Private Sub ScegliTurno(ByVal i As Long)
+    Dim col As Long
+    If mRighe(i) = 0 Then Exit Sub
+    mTurno = i
+    ColoraTurni
+    col = ColonnaDestinazione(mRighe(i), TestoPulito(txtCognome.Text))
+    If col > 0 Then lblPostazione.Caption = "Postazione assegnata: " & (col - GP_COL_P1 + 1) Else lblPostazione.Caption = "Turno completo"
+End Sub
+
+Private Sub btnT1_Click(): ScegliTurno 0
+End Sub
+Private Sub btnT2_Click(): ScegliTurno 1
+End Sub
+Private Sub btnT3_Click(): ScegliTurno 2
+End Sub
+Private Sub btnT4_Click(): ScegliTurno 3
+End Sub
+Private Sub btnT5_Click(): ScegliTurno 4
+End Sub
+
+' ----------------------------------------------------------- preselezione dal Calendario
+Private Sub Preseleziona()
+    Dim ws As Worksheet, d As Date, ora As Double
+    If gPreRiga = 0 Or cboSeduta.ListCount = 0 Then Exit Sub
+    Set ws = ThisWorkbook.Worksheets(GP_FOGLIO_CAL)
+    d = Int(CDbl(ws.Cells(gPreRiga, GP_COL_DATA).Value))
+    ora = OraDi(ws.Cells(gPreRiga, GP_COL_ORA).Value2)
+    If Len(gPreCognome) > 0 Then
+        If EsistePrenotazione(gPreCognome, d, ora) Then
+            gPreCol = 0
+        Else
+            txtCognome.Text = gPreCognome
+        End If
+    End If
+    SelezionaSedutaTurno d, gPreRiga
+End Sub
+
+' Seleziona la seduta del giorno d e il turno della riga indicata
+Private Sub SelezionaSedutaTurno(ByVal d As Date, ByVal riga As Long)
+    Dim i As Long
+    For i = 0 To cboSeduta.ListCount - 1
+        If mDate(i) = d Then cboSeduta.ListIndex = i: Exit For
+    Next i
+    If cboSeduta.ListIndex < 0 Then Exit Sub
+    For i = 0 To 4
+        If mRighe(i) = riga And riga > 0 Then ScegliTurno i: Exit For
+    Next i
+End Sub
+
+' Postazione: quella selezionata nel Calendario se libera (o con lo stesso cognome), altrimenti la prima libera
+Private Function ColonnaDestinazione(ByVal riga As Long, ByVal cognome As String) As Long
+    Dim contenuto As String
+    If riga = gPreRiga And gPreCol > 0 Then
+        contenuto = TestoPulito(ThisWorkbook.Worksheets(GP_FOGLIO_CAL).Cells(riga, gPreCol).Value)
+        If Len(contenuto) = 0 Or contenuto = cognome Then ColonnaDestinazione = gPreCol: Exit Function
+    End If
+    ColonnaDestinazione = PrimaPostazioneLibera(riga)
+End Function
+
+' ----------------------------------------------------------- candidato
+Private Sub txtCerca_Change()
+    Dim ris As Variant, righe() As Variant, i As Long
+    lstPersone.Clear
+    ris = CercaPersone(txtCerca.Text)
+    If Not IsArray(ris) Then Exit Sub
+    ReDim righe(0 To UBound(ris, 1), 0 To 6)
+    For i = 0 To UBound(ris, 1)
+        righe(i, 0) = ris(i, 0) & " " & ris(i, 1)
+        righe(i, 1) = ris(i, 4)
+        righe(i, 2) = ris(i, 5)
+        righe(i, 3) = ris(i, 0)
+        righe(i, 4) = ris(i, 1)
+        righe(i, 5) = ris(i, 2)
+        righe(i, 6) = ris(i, 3)
+    Next i
+    lstPersone.List = righe
+End Sub
+
+Private Sub lstPersone_Click()
+    Dim i As Long
+    i = lstPersone.ListIndex
+    If i < 0 Then Exit Sub
+    txtCognome.Text = lstPersone.List(i, 3) & ""
+    txtNome.Text = lstPersone.List(i, 4) & ""
+    txtTelefono.Text = lstPersone.List(i, 5) & ""
+    txtEmail.Text = lstPersone.List(i, 6) & ""
+    If lstPersone.List(i, 2) & "" = "-" Then
+        txtDataPratica.Text = ""
+        lblScadenza.ForeColor = RGB(154, 52, 18)
+        lblScadenza.Caption = "pratica da inserire"
+    Else
+        txtDataPratica.Text = lstPersone.List(i, 2) & ""
+    End If
+    lblMessaggio.Caption = ""
+    AggiornaPrimaData
+    txtMarca.SetFocus
+End Sub
+
+Private Sub btnNuovo_Click()
+    lstPersone.ListIndex = -1
+    txtCognome.Text = "": txtNome.Text = "": txtTelefono.Text = "": txtEmail.Text = ""
+    txtMarca.Text = ""
+    lblMessaggio.Caption = ""
+    txtDataPratica.Text = ""
+    txtDataPratica.Text = Format$(Date, "dd/mm/yyyy")     ' proposta: pratica registrata oggi
+    txtCognome.SetFocus
+End Sub
+
+Private Sub txtMarca_KeyPress(ByVal KeyAscii As MSForms.ReturnInteger)
+    If KeyAscii >= 32 And (KeyAscii < 48 Or KeyAscii > 57) Then KeyAscii = 0
+End Sub
+
+' Data della pratica scritta nel campo (0 se non valida)
+Private Function DataPraticaInserita() As Date
+    Dim t As String
+    t = Trim$(txtDataPratica.Text)
+    If t Like "*/*/*" And IsDate(t) Then DataPraticaInserita = Int(CDate(t))
+End Function
+
+Private Sub txtDataPratica_Change()
+    Dim dp As Date, scad As Date
+    dp = DataPraticaInserita()
+    If dp = 0 Then
+        lblScadenza.Caption = ""
+        Exit Sub
+    End If
+    scad = DateAdd("m", MesiValiditaPratica(), dp)
+    lblScadenza.Caption = "Scadenza " & Format$(scad, "dd/mm/yyyy")
+    If scad < Date Then
+        lblScadenza.ForeColor = RGB(192, 0, 0)
+        lblScadenza.Caption = lblScadenza.Caption & " (scaduta)"
+    Else
+        lblScadenza.ForeColor = RGB(22, 101, 52)
+    End If
+    If Len(Trim$(txtDataPratica.Text)) = 10 Then AggiornaPrimaData
+End Sub
+
+' ----------------------------------------------------------- prima data utile
+Private Sub AggiornaPrimaData()
+    Dim dp As Date, ora As Double
+    dp = DataPraticaInserita()
+    mPrimaData = PrimaDataUtile(txtCognome.Text, txtNome.Text, dp, mPrimaRiga)
+    If mPrimaData > 0 Then
+        lblPrimaData.ForeColor = BLU_TESTO
+        ora = OraDi(ThisWorkbook.Worksheets(GP_FOGLIO_CAL).Cells(mPrimaRiga, GP_COL_ORA).Value2)
+        lblPrimaData.Caption = "Prima data utile: " & Format$(mPrimaData, "dddd dd/mm/yyyy") & " ore " & Format$(ora, "hh:mm")
+        btnUsaData.Visible = True
+    Else
+        lblPrimaData.ForeColor = RGB(192, 0, 0)
+        lblPrimaData.Caption = "Nessuna seduta aperta utile" & IIf(dp > 0, " entro la scadenza della pratica", "") & ": apri nuove sedute o verifica la pratica."
+        btnUsaData.Visible = False
+    End If
+End Sub
+
+Private Sub btnUsaData_Click()
+    If mPrimaData = 0 Then Exit Sub
+    SelezionaSedutaTurno mPrimaData, mPrimaRiga
+End Sub
+
+Private Sub cboSeduta_Change()
+    MostraTurni
+End Sub
+
+' ----------------------------------------------------------- prenota
+Private Sub btnChiudi_Click()
+    Unload Me
+End Sub
+
+Private Sub btnPrenota_Click()
+    Dim mancano As String, cognome As String, marca As String, riga As Long, col As Long
+    Dim wsCal As Worksheet, m As Worksheet, cella As Range, valorePrima As Variant, dataPratica As Date
+
+    cognome = TestoPulito(txtCognome.Text)
+    marca = cboPrefisso.Text & Replace(Trim$(txtMarca.Text), " ", "")
+    If Len(cognome) = 0 Then mancano = mancano & "cognome, "
+    If Len(Trim$(txtNome.Text)) = 0 Then mancano = mancano & "nome, "
+    If Len(Trim$(txtTelefono.Text)) = 0 Then mancano = mancano & "telefono, "
+    If Len(Trim$(txtMarca.Text)) = 0 Then mancano = mancano & "cifre della marca operativa, "
+    If Len(Trim$(txtDataPratica.Text)) = 0 Then mancano = mancano & "data di registrazione della pratica, "
+    If cboSeduta.ListIndex < 0 Then mancano = mancano & "seduta, "
+    If mTurno < 0 Then mancano = mancano & "turno, "
+    If Len(mancano) > 0 Then
+        lblMessaggio.Caption = "Mancano: " & Left$(mancano, Len(mancano) - 2) & "."
+        Exit Sub
+    End If
+    If Not MarcaValida(marca) Then
+        lblMessaggio.Caption = "Marca operativa non valida: dopo " & cboPrefisso.Text & " servono " & MarcaCifre() & " cifre."
+        txtMarca.SetFocus
+        Exit Sub
+    End If
+    dataPratica = DataPraticaInserita()
+    If dataPratica = 0 Then
+        lblMessaggio.Caption = "Data di registrazione della pratica non valida: scrivila come gg/mm/aaaa (es. 15/03/2026)."
+        txtDataPratica.SetFocus
+        Exit Sub
+    End If
+    If dataPratica > Date Then
+        lblMessaggio.Caption = "La data di registrazione della pratica non puo' essere nel futuro."
+        txtDataPratica.SetFocus
+        Exit Sub
+    End If
+    If mDate(cboSeduta.ListIndex) > DateAdd("m", MesiValiditaPratica(), dataPratica) Then
+        lblMessaggio.Caption = "La pratica scade il " & Format$(DateAdd("m", MesiValiditaPratica(), dataPratica), "dd/mm/yyyy") & ": scegli una seduta entro quella data."
+        Exit Sub
+    End If
+    lblMessaggio.Caption = ""
+
+    Set wsCal = ThisWorkbook.Worksheets(GP_FOGLIO_CAL)
+    Set m = ThisWorkbook.Worksheets(GP_FOGLIO_MASC)
+    riga = mRighe(mTurno)
+    col = ColonnaDestinazione(riga, cognome)
+    If col = 0 Then
+        lblMessaggio.Caption = "Il turno e' appena diventato completo: scegline un altro."
+        RiempiSedute cboSeduta, mDate
+        MostraTurni
+        Exit Sub
+    End If
+
+    If Application.WorksheetFunction.CountA(m.Range("A5"), m.Range("D5:F5")) > 0 Then
+        If MsgBox("Nella Maschera ci sono dati di una prenotazione non archiviata (" & Trim$(m.Range("C5").Value & " " & m.Range("D5").Value) & ")." & vbLf & "Li sostituisco con questa prenotazione?", vbExclamation + vbYesNo + vbDefaultButton2, "Nuova prenotazione") = vbNo Then Exit Sub
+    End If
+
+    ' Scrive il cognome nel Calendario e i dati nella Maschera, poi archivia con i controlli di sempre
+    Set cella = wsCal.Cells(riga, col)
+    valorePrima = cella.Value
+    cella.Value = cognome
+    m.Range("A5").NumberFormat = "@"
+    m.Range("E5").NumberFormat = "@"
+    m.Range("A5").Value = marca
+    m.Range("B5").Value = Date
+    m.Range("C5").Value = cognome
+    m.Range("D5").Value = TestoPulito(txtNome.Text)
+    m.Range("E5").Value = Trim$(txtTelefono.Text)
+    m.Range("F5").Value = Trim$(txtEmail.Text)
+    m.Range("G5").Value = CDate(Int(CDbl(wsCal.Cells(riga, GP_COL_DATA).Value)))
+    m.Range("H5").Value = OraDi(wsCal.Cells(riga, GP_COL_ORA).Value2)
+    m.Range("I5").NumberFormat = "dd/mm/yyyy"
+    m.Range("I5").Value = dataPratica
+
+    If ArchiviaDaMaschera() Then
+        Unload Me
+    Else
+        cella.Value = valorePrima
+        m.Range("A5").ClearContents
+        m.Range("C5:I5").ClearContents
+        lblMessaggio.Caption = "Prenotazione non archiviata: correggi i dati e riprova."
+    End If
+End Sub

@@ -1,0 +1,291 @@
+Option Explicit
+
+' ============================================================================
+' frmRicerca - ricerca, spostamento e annullamento delle prenotazioni (aspetto "app")
+' I controlli vengono creati da questo codice all'apertura: la UserForm
+' va lasciata vuota. Richiede il modulo modGestionePrenotazioni.
+' ============================================================================
+
+Private WithEvents txtCerca As MSForms.TextBox
+Private WithEvents chkPassate As MSForms.CheckBox
+Private WithEvents lstRisultati As MSForms.ListBox
+Private lblInfo As MSForms.Label
+Private WithEvents cboSeduta As MSForms.ComboBox
+Private cboTurno As MSForms.ComboBox
+Private WithEvents btnSposta As MSForms.CommandButton
+Private WithEvents btnAnnullaPren As MSForms.CommandButton
+Private WithEvents btnModifica As MSForms.CommandButton
+Private WithEvents btnCalendario As MSForms.CommandButton
+Private WithEvents btnElenco As MSForms.CommandButton
+Private WithEvents btnChiudi As MSForms.CommandButton
+
+Private mDate() As Date
+Private mRighe() As Long
+
+Private Const BLU As Long = 7949855          ' RGB(31, 78, 121)
+Private Const BLU_TESTO As Long = 6044182    ' RGB(22, 58, 92)
+Private Const GRIGIO As Long = 7562587        ' RGB(91, 101, 115)
+
+Private Sub UserForm_Initialize()
+    Me.Caption = "Cerca, sposta o annulla una prenotazione"
+    Me.Width = 792
+    Me.Height = 540
+    Me.BackColor = RGB(243, 245, 248)
+
+    Scritta "Cerca, sposta o annulla", 16, 8, 400, 16, True, BLU_TESTO
+    Scritta("Doppio clic su una riga = mostra nel Calendario", 420, 14, 348, 9, False, GRIGIO).TextAlign = fmTextAlignRight
+
+    ' ---------------- pannello 1: ricerca e risultati
+    Riquadro 12, 40, 756, 300
+    Campo "Cerca per cognome, nome, marca o telefono  (vuoto = tutte le prenotazioni future)", 26, 50, 500
+    Set txtCerca = CampoTesto("txtCerca", 26, 64, 300, 22)
+    Set chkPassate = Me.Controls.Add("Forms.CheckBox.1", "chkPassate")
+    With chkPassate
+        .Left = 342: .Top = 67: .Width = 220: .Height = 18
+        .Caption = "Includi gli esami gia' passati"
+        .Font.Name = "Segoe UI"
+        .Font.Size = 9
+        .BackColor = RGB(255, 255, 255)
+        .ForeColor = RGB(55, 65, 81)
+    End With
+
+    Set lstRisultati = Lista("lstRisultati", 26, 110, 728, 198, 10)
+    Intestazioni lstRisultati, Array("", "Data esame", "Ora", "Cognome", "Nome", "Telefono", "Marca", "", "", "Reg. pratica"), Array(0, 70, 42, 150, 140, 115, 95, 0, 0, 85), 96
+    Set lblInfo = Scritta("", 26, 314, 600, 9, True, BLU_TESTO)
+
+    ' ---------------- pannello 2: sposta
+    Riquadro 12, 350, 756, 92
+    Scritta "Sposta la prenotazione selezionata", 26, 358, 400, 11, True, BLU_TESTO
+    Campo "Nuova seduta", 26, 382, 200
+    Set cboSeduta = Tendina("cboSeduta", 26, 396, 300)
+    Campo "Turno", 342, 382, 150
+    Set cboTurno = Tendina("cboTurno", 342, 396, 150)
+    Set btnSposta = Tasto("btnSposta", "Sposta", 508, 393, 120, 28, "contorno")
+
+    ' ---------------- azioni
+    Set btnModifica = Tasto("btnModifica", "Modifica dati", 12, 456, 112, 32, "secondario")
+    Set btnAnnullaPren = Tasto("btnAnnullaPren", "Annulla prenotazione", 132, 456, 150, 32, "pericolo")
+    Set btnCalendario = Tasto("btnCalendario", "Mostra nel Calendario", 382, 456, 150, 32, "secondario")
+    Set btnElenco = Tasto("btnElenco", "Mostra nell'elenco", 540, 456, 130, 32, "secondario")
+    Set btnChiudi = Tasto("btnChiudi", "Chiudi", 678, 456, 90, 32, "primario")
+    btnChiudi.Cancel = True
+
+    Aggiorna
+    RiempiSedute cboSeduta, mDate
+End Sub
+
+' ----------------------------------------------------------- creazione controlli (stile "app")
+Private Function Scritta(ByVal t As String, ByVal l As Single, ByVal tp As Single, ByVal w As Single, ByVal dimensione As Single, ByVal grassetto As Boolean, ByVal colore As Long) As MSForms.Label
+    Dim lb As MSForms.Label
+    Set lb = Me.Controls.Add("Forms.Label.1")
+    lb.Caption = t
+    lb.Left = l: lb.Top = tp: lb.Width = w: lb.Height = dimensione + 8
+    lb.Font.Name = "Segoe UI"
+    lb.Font.Size = dimensione
+    lb.Font.Bold = grassetto
+    lb.ForeColor = colore
+    lb.BackStyle = fmBackStyleTransparent
+    Set Scritta = lb
+End Function
+
+' Etichetta di un campo (grigio scuro, grassetto)
+Private Function Campo(ByVal t As String, ByVal l As Single, ByVal tp As Single, ByVal w As Single) As MSForms.Label
+    Set Campo = Scritta(t, l, tp, w, 9, True, RGB(55, 65, 81))
+End Function
+
+' Riquadro bianco con bordo sottile (sfondo di un pannello)
+Private Function Riquadro(ByVal l As Single, ByVal t As Single, ByVal w As Single, ByVal h As Single) As MSForms.Label
+    Dim lb As MSForms.Label
+    Set lb = Me.Controls.Add("Forms.Label.1")
+    lb.Left = l: lb.Top = t: lb.Width = w: lb.Height = h
+    lb.BackColor = RGB(255, 255, 255)
+    lb.BackStyle = fmBackStyleOpaque
+    lb.BorderStyle = fmBorderStyleSingle
+    lb.BorderColor = RGB(221, 227, 234)
+    lb.Caption = ""
+    Set Riquadro = lb
+End Function
+
+Private Function CampoTesto(ByVal nome As String, ByVal l As Single, ByVal t As Single, ByVal w As Single, ByVal h As Single) As MSForms.TextBox
+    Dim tb As MSForms.TextBox
+    Set tb = Me.Controls.Add("Forms.TextBox.1", nome)
+    tb.Left = l: tb.Top = t: tb.Width = w: tb.Height = h
+    tb.Font.Name = "Segoe UI"
+    tb.Font.Size = 10
+    tb.SpecialEffect = fmSpecialEffectFlat
+    tb.BorderStyle = fmBorderStyleSingle
+    tb.BorderColor = RGB(154, 166, 181)
+    Set CampoTesto = tb
+End Function
+
+Private Function Tendina(ByVal nome As String, ByVal l As Single, ByVal t As Single, ByVal w As Single) As MSForms.ComboBox
+    Dim c As MSForms.ComboBox
+    Set c = Me.Controls.Add("Forms.ComboBox.1", nome)
+    c.Left = l: c.Top = t: c.Width = w: c.Height = 22
+    c.Style = fmStyleDropDownList
+    c.Font.Name = "Segoe UI"
+    c.Font.Size = 10
+    Set Tendina = c
+End Function
+
+' stile: "primario" (blu pieno), "contorno" (bianco, testo blu), "pericolo" (bianco, testo rosso), altrimenti bianco
+Private Function Tasto(ByVal nome As String, ByVal t As String, ByVal l As Single, ByVal tp As Single, ByVal w As Single, ByVal h As Single, ByVal stile As String) As MSForms.CommandButton
+    Dim b As MSForms.CommandButton
+    Set b = Me.Controls.Add("Forms.CommandButton.1", nome)
+    b.Caption = t
+    b.Left = l: b.Top = tp: b.Width = w: b.Height = h
+    b.Font.Name = "Segoe UI"
+    b.Font.Size = 10
+    Select Case stile
+        Case "primario"
+            b.BackColor = BLU: b.ForeColor = RGB(255, 255, 255): b.Font.Bold = True
+        Case "contorno"
+            b.BackColor = RGB(255, 255, 255): b.ForeColor = BLU: b.Font.Bold = True
+        Case "pericolo"
+            b.BackColor = RGB(255, 255, 255): b.ForeColor = RGB(185, 28, 28): b.Font.Bold = True
+        Case Else
+            b.BackColor = RGB(255, 255, 255): b.ForeColor = RGB(31, 41, 55)
+    End Select
+    Set Tasto = b
+End Function
+
+Private Function Lista(ByVal nome As String, ByVal l As Single, ByVal t As Single, ByVal w As Single, ByVal h As Single, ByVal colonne As Long) As MSForms.ListBox
+    Dim ls As MSForms.ListBox
+    Set ls = Me.Controls.Add("Forms.ListBox.1", nome)
+    ls.Left = l: ls.Top = t: ls.Width = w: ls.Height = h
+    ls.ColumnCount = colonne
+    ls.IntegralHeight = False         ' altezza esatta (senza, la lista si accorcia e lascia un vuoto sotto)
+    ls.Font.Name = "Segoe UI"
+    ls.Font.Size = 9
+    ls.SpecialEffect = fmSpecialEffectFlat
+    ls.BorderStyle = fmBorderStyleSingle
+    ls.BorderColor = RGB(201, 211, 223)
+    Set Lista = ls
+End Function
+
+' Intestazioni allineate alle colonne della lista (stesse larghezze di ColumnWidths)
+Private Sub Intestazioni(ls As MSForms.ListBox, ByVal titoli As Variant, ByVal larghezze As Variant, ByVal alto As Single)
+    Dim i As Long, x As Single, colonne As String, lb As MSForms.Label
+    x = ls.Left + 9                               ' il testo nella lista parte circa 9 pt dopo il bordo
+    For i = LBound(titoli) To UBound(titoli)
+        colonne = colonne & IIf(i > LBound(titoli), ";", "") & larghezze(i) & " pt"
+        If larghezze(i) > 0 Then Set lb = Scritta(CStr(titoli(i)), x, alto, larghezze(i) - 2, 8, True, GRIGIO)
+        x = x + larghezze(i)
+    Next i
+    ls.ColumnWidths = colonne
+End Sub
+
+' ----------------------------------------------------------- elenco risultati
+Private Sub Aggiorna()
+    Dim ris As Variant, n As Long
+    lstRisultati.Clear
+    ris = CercaPrenotazioni(txtCerca.Text, CBool(chkPassate.Value))
+    If IsArray(ris) Then
+        lstRisultati.List = ris
+        n = UBound(ris, 1) + 1
+        lblInfo.Caption = n & IIf(n = 1, " prenotazione", " prenotazioni") & IIf(n >= GP_MAX_RISULTATI, " (mostrate le prime " & GP_MAX_RISULTATI & ": restringi la ricerca)", "")
+    Else
+        lblInfo.Caption = "Nessuna prenotazione trovata."
+    End If
+End Sub
+
+Private Function Selezionata(ByRef riga As Long, ByRef cognome As String, ByRef d As Date, ByRef ora As Double) As Boolean
+    Dim i As Long
+    i = lstRisultati.ListIndex
+    If i < 0 Then
+        MsgBox "Seleziona prima una prenotazione nell'elenco.", vbInformation, "Prenotazioni"
+        Exit Function
+    End If
+    riga = CLng(lstRisultati.List(i, 0))
+    cognome = lstRisultati.List(i, 3) & ""
+    d = CDate(CLng(lstRisultati.List(i, 7)))
+    ora = CDbl(lstRisultati.List(i, 8))
+    Selezionata = True
+End Function
+
+' Porta alla cella mostrando il foglio dalla colonna A, con qualche riga sopra; la cella resta selezionata
+Private Sub MostraCella(cella As Range, ByVal righeSopra As Long)
+    Dim primaRiga As Long
+    cella.Worksheet.Activate
+    primaRiga = cella.Row - righeSopra
+    If primaRiga < 1 Then primaRiga = 1
+    ActiveWindow.ScrollColumn = 1
+    ActiveWindow.ScrollRow = primaRiga
+    cella.Select
+End Sub
+
+' ----------------------------------------------------------- eventi
+Private Sub txtCerca_Change()
+    Aggiorna
+End Sub
+
+Private Sub chkPassate_Click()
+    Aggiorna
+End Sub
+
+Private Sub cboSeduta_Change()
+    If cboSeduta.ListIndex < 0 Then cboTurno.Clear: Exit Sub
+    RiempiTurni cboTurno, mDate(cboSeduta.ListIndex), mRighe
+    If cboTurno.ListCount = 1 Then cboTurno.ListIndex = 0
+End Sub
+
+Private Sub btnSposta_Click()
+    Dim riga As Long, cognome As String, d As Date, ora As Double
+    If Not Selezionata(riga, cognome, d, ora) Then Exit Sub
+    If cboSeduta.ListIndex < 0 Or cboTurno.ListIndex < 0 Then
+        MsgBox "Scegli la nuova seduta e il turno.", vbInformation, "Sposta prenotazione"
+        Exit Sub
+    End If
+    If SpostaPrenotazione(riga, cognome, d, ora, mRighe(cboTurno.ListIndex)) Then
+        Aggiorna
+        RiempiSedute cboSeduta, mDate
+        cboTurno.Clear
+    End If
+End Sub
+
+Private Sub btnModifica_Click()
+    Dim riga As Long, cognome As String, d As Date, ora As Double
+    If Not Selezionata(riga, cognome, d, ora) Then Exit Sub
+    ApriModifica riga, cognome, d, ora
+    If gModSalvata Then Aggiorna
+End Sub
+
+Private Sub btnAnnullaPren_Click()
+    Dim riga As Long, cognome As String, d As Date, ora As Double
+    If Not Selezionata(riga, cognome, d, ora) Then Exit Sub
+    If AnnullaPrenotazione(riga, cognome, d, ora) Then
+        Aggiorna
+        RiempiSedute cboSeduta, mDate
+        cboTurno.Clear
+    End If
+End Sub
+
+Private Sub btnCalendario_Click()
+    Dim riga As Long, cognome As String, d As Date, ora As Double, cella As Range
+    If Not Selezionata(riga, cognome, d, ora) Then Exit Sub
+    Set cella = TrovaCellaCalendario(cognome, d, ora)
+    If cella Is Nothing Then
+        MsgBox "Nel Calendario non trovo " & cognome & " il " & Format$(d, "dd/mm/yyyy") & " alle " & Format$(ora, "hh:mm") & ".", vbExclamation, "Prenotazioni"
+        Exit Sub
+    End If
+    MostraCella cella, 4                      ' tutta la seduta visibile, colonne dalla A
+    Unload Me
+End Sub
+
+Private Sub lstRisultati_DblClick(ByVal Cancel As MSForms.ReturnBoolean)
+    btnCalendario_Click
+End Sub
+
+Private Sub btnElenco_Click()
+    Dim riga As Long, cognome As String, d As Date, ora As Double, ws As Worksheet
+    If Not Selezionata(riga, cognome, d, ora) Then Exit Sub
+    Set ws = ThisWorkbook.Worksheets(GP_FOGLIO_EL)
+    If ws.FilterMode Then ws.ShowAllData
+    MostraCella ws.Cells(riga, 3), 3
+    ws.Rows(riga).Select
+    Unload Me
+End Sub
+
+Private Sub btnChiudi_Click()
+    Unload Me
+End Sub
