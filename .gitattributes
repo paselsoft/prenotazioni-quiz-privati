@@ -1,3 +1,4 @@
 # Moduli VBA: tenere gli a capo di Windows (CRLF) cosi' come sono, senza conversioni
 *.bas -text
 *_codice.txt -text
+*.zip binary
