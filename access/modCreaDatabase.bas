@@ -225,47 +225,47 @@ End Sub
 Private Sub InserisciImpostazioni(db As DAO.Database)
     Dim rs As DAO.Recordset
     Set rs = db.OpenRecordset("IMPOSTAZIONI", dbOpenDynaset)
-    Imp rs, "Prefisso marca operativa in uso", "01SI", _
+    NuovaImpostazione rs, "Prefisso marca operativa in uso", "01SI", _
         "Prefisso proposto nella prenotazione: basta scrivere le cifre."
-    Imp rs, "Prefissi marca operativa accettati", "01SI;02SI", _
+    NuovaImpostazione rs, "Prefissi marca operativa accettati", "01SI;02SI", _
         "Prefissi considerati validi, separati da ; (per le marche delle serie precedenti)."
-    Imp rs, "Cifre dopo il prefisso", "6", "Numero di cifre che seguono il prefisso."
-    Imp rs, "Mesi di conservazione dei dati", "18", _
+    NuovaImpostazione rs, "Cifre dopo il prefisso", "6", "Numero di cifre che seguono il prefisso."
+    NuovaImpostazione rs, "Mesi di conservazione dei dati", "18", _
         "Usato dalla pulizia mensile: si eliminano le prenotazioni con esame piu' vecchio."
-    Imp rs, "Intervallo minimo tra due prove: mesi", "1", _
+    NuovaImpostazione rs, "Intervallo minimo tra due prove: mesi", "1", _
         "Tra due prove della stessa persona devono passare almeno questi mesi..."
-    Imp rs, "Intervallo minimo tra due prove: giorni in piu'", "1", _
+    NuovaImpostazione rs, "Intervallo minimo tra due prove: giorni in piu'", "1", _
         "...piu' questi giorni (1 mese e 1 giorno: dopo una prova del 10/01 la successiva non prima dell'11/02)."
-    Imp rs, "Prove di teoria per pratica", "2", _
+    NuovaImpostazione rs, "Prove di teoria per pratica", "2", _
         "Numero massimo di prove di teoria per la stessa pratica: raggiunto il massimo, la prenotazione si blocca."
-    Imp rs, "Mesi di validita' della pratica", "6", _
+    NuovaImpostazione rs, "Mesi di validita' della pratica", "6", _
         "Validita' della pratica dalla data di registrazione: le prove devono cadere entro la scadenza."
-    Imp rs, "Posti privatisti per turno (nuove sedute)", "3", _
+    NuovaImpostazione rs, "Posti privatisti per turno (nuove sedute)", "3", _
         "Valore proposto quando si apre una nuova seduta (3 o 4)."
-    Imp rs, "Email seduta: oggetto", "Convocazione esame di teoria - [DATA]", _
+    NuovaImpostazione rs, "Email seduta: oggetto", "Convocazione esame di teoria - [DATA]", _
         "Oggetto dell'email ai candidati di una seduta. [DATA] diventa la data della seduta."
-    Imp rs, "Email seduta: testo", _
+    NuovaImpostazione rs, "Email seduta: testo", _
         "Gentile candidata/o," & vbCrLf & vbCrLf & _
         "ricordiamo che [DATA] e' in programma il suo esame di teoria per la patente di guida, nella fascia oraria indicata al momento della prenotazione." & vbCrLf & vbCrLf & _
         "[ISTRUZIONI: documenti da portare, sede, orario di arrivo]" & vbCrLf & vbCrLf & _
         "Cordiali saluti" & vbCrLf & vbCrLf & "[UFFICIO]", _
         "Testo dell'email. [DATA] diventa la data della seduta. Completa le parti tra parentesi quadre."
-    Imp rs, "Altri giorni di chiusura (niente sedute)", "", _
+    NuovaImpostazione rs, "Altri giorni di chiusura (niente sedute)", "", _
         "Giorni senza sedute oltre alle festivita' nazionali. Separati da ; . gg/mm = ogni anno, gg/mm/aaaa = solo quella data."
-    Imp rs, "Promemoria email: giorni prima della seduta", "3", _
+    NuovaImpostazione rs, "Promemoria email: giorni prima della seduta", "3", _
         "Quanti giorni prima della seduta la Home segnala in rosso l'email ai candidati non ancora inviata."
-    Imp rs, "Pratiche in scadenza: giorni di anticipo", "45", _
+    NuovaImpostazione rs, "Pratiche in scadenza: giorni di anticipo", "45", _
         "Elenco dei candidati con la pratica che scade entro questi giorni, prove disponibili e nessuna prova prenotata."
-    Imp rs, "Proponi la pulizia mensile all'apertura", "SI", _
+    NuovaImpostazione rs, "Proponi la pulizia mensile all'apertura", "SI", _
         "SI = all'apertura, se la pulizia mensile e' da fare, il programma la propone. NO = solo l'avviso sulla Home."
-    Imp rs, "Cartella dei backup", "", _
+    NuovaImpostazione rs, "Cartella dei backup", "", _
         "Cartella delle copie del database dei dati. Vuota = sottocartella Backup accanto al file dei dati."
-    Imp rs, "Copie di backup da conservare", "15", "Numero di copie giornaliere da tenere."
-    Imp rs, "Versione database", VERSIONE_DB, "Versione della struttura delle tabelle (non modificare)."
+    NuovaImpostazione rs, "Copie di backup da conservare", "15", "Numero di copie giornaliere da tenere."
+    NuovaImpostazione rs, "Versione database", VERSIONE_DB, "Versione della struttura delle tabelle (non modificare)."
     rs.Close
 End Sub
 
-Private Sub Imp(rs As DAO.Recordset, ByVal parametro As String, ByVal valore As String, ByVal descrizione As String)
+Private Sub NuovaImpostazione(rs As DAO.Recordset, ByVal parametro As String, ByVal valore As String, ByVal descrizione As String)
     rs.AddNew
     rs!parametro = parametro
     If Len(valore) > 0 Then rs!valore = valore
