@@ -68,7 +68,9 @@ Public Sub EliminaTabelleQuiz()
         MsgBox "Nessuna tabella eliminata.", vbInformation, "Elimina tabelle"
         Exit Sub
     End If
+    ChiudiOggettiAperti
     elenco = TabelleQuiz()
+    On Error GoTo Errore
     For i = db.Relations.Count - 1 To 0 Step -1
         For Each n In elenco
             If StrComp(db.Relations(i).Table, CStr(n), vbTextCompare) = 0 Or _
@@ -84,6 +86,26 @@ Public Sub EliminaTabelleQuiz()
     Application.RefreshDatabaseWindow
     MsgBox "Eliminate " & eliminate & " tabelle. Per ricrearle: CreaDatabase." & vbLf & _
            "Consiglio: File > Informazioni > Compatta e ripristina database.", vbInformation, "Elimina tabelle"
+    Exit Sub
+Errore:
+    MsgBox "Non riesco a eliminare tutte le tabelle (eliminate finora: " & eliminate & ")." & vbLf & Err.Description & vbLf & vbLf & _
+           "Chiudi la finestra Relazioni e ogni tabella, query o maschera aperta, poi rilancia EliminaTabelleQuiz." & vbLf & _
+           "Se non basta, chiudi e riapri Access.", vbExclamation, "Elimina tabelle"
+End Sub
+
+' Chiude tabelle e query aperte (bloccano l'eliminazione delle tabelle)
+Private Sub ChiudiOggettiAperti()
+    Dim o As AccessObject
+    On Error Resume Next
+    For Each o In CurrentData.AllQueries
+        If o.IsLoaded Then DoCmd.Close acQuery, o.Name, acSaveYes
+    Next o
+    For Each o In CurrentData.AllTables
+        If o.IsLoaded Then DoCmd.Close acTable, o.Name, acSaveNo
+    Next o
+    For Each o In CurrentProject.AllForms
+        If o.IsLoaded Then DoCmd.Close acForm, o.Name, acSaveNo
+    Next o
 End Sub
 
 Public Function TabelleQuiz() As Variant
