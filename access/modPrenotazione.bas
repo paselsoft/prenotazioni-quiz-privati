@@ -61,7 +61,7 @@ Public Sub CreaMascheraPrenotazione()
         .ScrollBars = 0
         .AllowDatasheetView = False
         .AllowLayoutView = False
-        .Width = 24 * CM
+        .Width = 26.5 * CM
         .Section(acDetail).Height = 15 * CM
         .Section(acDetail).BackColor = RGB(243, 245, 248)
         .OnLoad = "=PrenApertura()"
@@ -69,20 +69,20 @@ Public Sub CreaMascheraPrenotazione()
     Etichetta n, "lblTitolo", TITOLO, 0.5, 0.3, 10, 0.8, 16, True, RGB(31, 78, 121)
 
     ' ---------- 1. Candidato ----------
-    Riquadro n, "box1", 0.5, 1.3, 11.3, 13.2, RGB(255, 255, 255), RGB(226, 232, 240)
+    Riquadro n, "box1", 0.5, 1.3, 13.8, 13.2, RGB(255, 255, 255), RGB(226, 232, 240)
     Etichetta n, "lbl1", "1. Candidato", 0.8, 1.5, 6, 0.6, 12, True, RGB(31, 41, 55)
     Etichetta n, "lblCerca", "Cerca: scrivi le prime lettere del cognome", 0.8, 2.2, 7, 0.45, 9, False, RGB(91, 101, 115)
-    Set c = Casella(n, "txtCerca", 0.8, 2.7, 7, 0.65)
+    Set c = Casella(n, "txtCerca", 0.8, 2.7, 9.5, 0.65)
     c.OnChange = "=PrenCerca()"
-    Pulsante n, "btnNuovoCand", "+ Nuovo candidato", "=PrenNuovoCandidato()", 8, 2.62, 3.5, 0.8, False
+    Pulsante n, "btnNuovoCand", "+ Nuovo candidato", "=PrenNuovoCandidato()", 10.5, 2.62, 3.5, 0.8, False
 
-    Set c = CreateControl(n, acListBox, acDetail, , , 0.8 * CM, 3.55 * CM, 10.7 * CM, 4.5 * CM)
+    Set c = CreateControl(n, acListBox, acDetail, , , 0.8 * CM, 3.55 * CM, 13.2 * CM, 4.5 * CM)
     With c
         .Name = "lstCandidati"
         .RowSourceType = "Table/Query"
         .ColumnCount = 6
         .ColumnHeads = True
-        .ColumnWidths = "0;1928;1418;1106;794;794"     ' cm: 3,4 - 2,5 - 1,95 - 1,4 - 1,4 (+ spazio per la barra di scorrimento)
+        .ColumnWidths = "0;2268;1814;1134;992;992"     ' cm: 4 - 3,2 - 2 - 1,75 - 1,75 (+ spazio per la barra di scorrimento)
         .BoundColumn = 1
         .FontName = "Segoe UI"
         .FontSize = 9
@@ -90,30 +90,30 @@ Public Sub CreaMascheraPrenotazione()
         .BorderColor = RGB(203, 213, 225)
         .OnClick = "=PrenScegliCandidato()"
     End With
-    Etichetta n, "lblStatoCand", "", 0.8, 8.15, 10.7, 0.75, 9, False, RGB(91, 101, 115)
+    Etichetta n, "lblStatoCand", "", 0.8, 8.15, 13.2, 0.75, 9, False, RGB(91, 101, 115)
 
     campi = Array("txtCognome", "txtNome", "txtTelefono", "txtTelefono2", "txtEmail")
     etichette = Array("Cognome", "Nome", "Telefono", "Telefono 2", "Email")
     For k = 0 To 4
         y = 9.05 + k * 0.9
         Etichetta n, "lbl" & Mid$(campi(k), 4), CStr(etichette(k)), 0.8, y + 0.08, 2.1, 0.5, 10, False, RGB(31, 41, 55)
-        Casella n, CStr(campi(k)), 3, y, 8.5, 0.65
+        Casella n, CStr(campi(k)), 3, y, 11, 0.65
     Next k
     Etichetta n, "lblNotaRecapiti", "Telefono 2 ed email sono facoltativi. Se cambi i recapiti di un candidato gia' presente, vengono aggiornati.", _
-              0.8, 13.6, 10.7, 0.8, 8, False, RGB(91, 101, 115)
+              0.8, 13.6, 13.2, 0.8, 8, False, RGB(91, 101, 115)
 
     ' ---------- 2. Dati della prenotazione ----------
-    Riquadro n, "box2", 12.2, 1.3, 11.3, 13.2, RGB(255, 255, 255), RGB(226, 232, 240)
-    Etichetta n, "lbl2", "2. Dati della prenotazione", 12.5, 1.5, 8, 0.6, 12, True, RGB(31, 41, 55)
+    Riquadro n, "box2", 14.7, 1.3, 11.3, 13.2, RGB(255, 255, 255), RGB(226, 232, 240)
+    Etichetta n, "lbl2", "2. Dati della prenotazione", 15, 1.5, 8, 0.6, 12, True, RGB(31, 41, 55)
 
-    Etichetta n, "lblPratica", "Registrazione pratica", 12.5, 2.38, 3.6, 0.5, 10, False, RGB(31, 41, 55)
-    Set c = Casella(n, "txtDataPratica", 16.1, 2.3, 2.4, 0.65)
+    Etichetta n, "lblPratica", "Registrazione pratica", 15, 2.38, 3.6, 0.5, 10, False, RGB(31, 41, 55)
+    Set c = Casella(n, "txtDataPratica", 18.6, 2.3, 2.4, 0.65)
     c.Format = "Short Date"
     c.AfterUpdate = "=PrenDataPratica()"
-    Etichetta n, "lblScadenza", "", 18.65, 2.3, 4.7, 0.85, 9, False, RGB(91, 101, 115)
+    Etichetta n, "lblScadenza", "", 21.15, 2.3, 4.7, 0.85, 9, False, RGB(91, 101, 115)
 
-    Etichetta n, "lblMarca", "Marca operativa", 12.5, 3.33, 3.6, 0.5, 10, False, RGB(31, 41, 55)
-    Set c = CreateControl(n, acComboBox, acDetail, , , 16.1 * CM, 3.25 * CM, 1.75 * CM, 0.65 * CM)
+    Etichetta n, "lblMarca", "Marca operativa", 15, 3.33, 3.6, 0.5, 10, False, RGB(31, 41, 55)
+    Set c = CreateControl(n, acComboBox, acDetail, , , 18.6 * CM, 3.25 * CM, 1.75 * CM, 0.65 * CM)
     With c
         .Name = "cboPrefisso"
         .RowSourceType = "Value List"
@@ -126,16 +126,16 @@ Public Sub CreaMascheraPrenotazione()
         .SpecialEffect = 0
         .BorderColor = RGB(203, 213, 225)
     End With
-    Casella n, "txtMarca", 17.95, 3.25, 1.9, 0.65
-    Etichetta n, "lblIstruzioneMarca", "", 20, 3.25, 3.3, 0.85, 8, False, RGB(91, 101, 115)
+    Casella n, "txtMarca", 20.45, 3.25, 1.9, 0.65
+    Etichetta n, "lblIstruzioneMarca", "", 22.5, 3.25, 3.3, 0.85, 8, False, RGB(91, 101, 115)
 
-    Riquadro n, "boxPrima", 12.5, 4.3, 10.7, 1.45, RGB(239, 246, 255), RGB(191, 219, 254)
-    Etichetta n, "lblPrimaTit", "Prima data utile", 12.8, 4.4, 5, 0.45, 9, False, RGB(91, 101, 115)
-    Etichetta n, "lblPrimaData", "", 12.8, 4.85, 6.7, 0.7, 11, True, RGB(31, 78, 121)
-    Pulsante n, "btnUsaData", "Usa questa data", "=PrenUsaPrimaData()", 19.6, 4.6, 3.4, 0.85, False
+    Riquadro n, "boxPrima", 15, 4.3, 10.7, 1.45, RGB(239, 246, 255), RGB(191, 219, 254)
+    Etichetta n, "lblPrimaTit", "Prima data utile", 15.3, 4.4, 5, 0.45, 9, False, RGB(91, 101, 115)
+    Etichetta n, "lblPrimaData", "", 15.3, 4.85, 6.7, 0.7, 11, True, RGB(31, 78, 121)
+    Pulsante n, "btnUsaData", "Usa questa data", "=PrenUsaPrimaData()", 22.1, 4.6, 3.4, 0.85, False
 
-    Etichetta n, "lblSeduta", "Seduta", 12.5, 6.18, 3.6, 0.5, 10, False, RGB(31, 41, 55)
-    Set c = CreateControl(n, acComboBox, acDetail, , , 16.1 * CM, 6.1 * CM, 7.1 * CM, 0.65 * CM)
+    Etichetta n, "lblSeduta", "Seduta", 15, 6.18, 3.6, 0.5, 10, False, RGB(31, 41, 55)
+    Set c = CreateControl(n, acComboBox, acDetail, , , 18.6 * CM, 6.1 * CM, 7.1 * CM, 0.65 * CM)
     With c
         .Name = "cboSeduta"
         .RowSourceType = "Table/Query"
@@ -152,18 +152,18 @@ Public Sub CreaMascheraPrenotazione()
         .AfterUpdate = "=PrenScegliSeduta()"
     End With
 
-    Etichetta n, "lblTurno", "Turno", 12.5, 7.05, 3.1, 0.5, 10, False, RGB(31, 41, 55)
+    Etichetta n, "lblTurno", "Turno", 15, 7.05, 3.1, 0.5, 10, False, RGB(31, 41, 55)
     For k = 1 To MAX_TURNI
         Pulsante n, "btnTurno" & k, "-", "=PrenScegliTurno(" & k & ")", _
-                 12.5 + ((k - 1) Mod 3) * 3.6, 7.55 + ((k - 1) \ 3) * 1.4, 3.4, 1.2, False
+                 15 + ((k - 1) Mod 3) * 3.6, 7.55 + ((k - 1) \ 3) * 1.4, 3.4, 1.2, False
         f.Controls("btnTurno" & k).Visible = False
     Next k
-    Etichetta n, "lblNessunTurno", "Scegli prima la seduta.", 12.5, 7.6, 10.7, 0.5, 9, False, RGB(91, 101, 115)
+    Etichetta n, "lblNessunTurno", "Scegli prima la seduta.", 15, 7.6, 10.7, 0.5, 9, False, RGB(91, 101, 115)
 
-    Etichetta n, "lblPostazione", "", 12.5, 10.5, 10.7, 0.6, 11, True, RGB(31, 41, 55)
+    Etichetta n, "lblPostazione", "", 15, 10.5, 10.7, 0.6, 11, True, RGB(31, 41, 55)
 
-    Pulsante n, "btnChiudi", "Chiudi", "=PrenChiudi()", 15.8, 13.4, 3.6, 0.95, False
-    Pulsante n, "btnPrenota", "Prenota", "=PrenSalva()", 19.6, 13.4, 3.6, 0.95, True
+    Pulsante n, "btnChiudi", "Chiudi", "=PrenChiudi()", 18.3, 13.4, 3.6, 0.95, False
+    Pulsante n, "btnPrenota", "Prenota", "=PrenSalva()", 22.1, 13.4, 3.6, 0.95, True
 
     DoCmd.Close acForm, n, acSaveYes
     DoCmd.Rename MASCHERA_PREN, acForm, n
@@ -531,7 +531,7 @@ Private Sub CercaCandidati(f As Form, ByVal testo As String)
     t = Replace(Replace(Replace(t, "'", "''"), "[", "[[]"), "*", "")
     f!lstCandidati.RowSource = _
         "SELECT TOP 50 C.IDCandidato, C.Cognome, C.Nome, C.Telefono, " & _
-        "Format(Max(S.DataSeduta),'dd/mm/yy') AS Ultima, Format(Max(PR.DataRegistrazione),'dd/mm/yy') AS Pratica " & _
+        "Format(Max(S.DataSeduta),'dd/mm/yyyy') AS Ultima, Format(Max(PR.DataRegistrazione),'dd/mm/yyyy') AS Pratica " & _
         "FROM (((CANDIDATI AS C LEFT JOIN PRATICHE AS PR ON C.IDCandidato = PR.IDCandidato) " & _
         "LEFT JOIN PRENOTAZIONI AS P ON PR.IDPratica = P.IDPratica) " & _
         "LEFT JOIN TURNI AS T ON P.IDTurno = T.IDTurno) " & _
