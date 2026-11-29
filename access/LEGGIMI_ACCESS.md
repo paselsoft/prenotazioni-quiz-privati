@@ -79,6 +79,7 @@ Apri la tabella **IMPORT_ANOMALIE**: la prima colonna dice il tipo, la seconda d
 | Tipo | Cosa significa | Cosa fare |
 |---|---|---|
 | Cognome nel Calendario senza prenotazione in elenco | Nel Calendario c'è un cognome ma nell'elenco manca la prenotazione: **non viene importato** | Correggere in Excel con Verifica (completa la prenotazione o libera il posto) e ripetere l'import |
+| Cognome scritto in modo diverso nel Calendario: abbinato | Nello stesso turno il Calendario ha un cognome simile a quello dell'elenco (spazi, apostrofi, troncato…): presa quella postazione | Controllare che sia la stessa persona |
 | Prenotazione non scritta nel Calendario | La prenotazione c'è, il cognome nel Calendario no: importata nella prima postazione libera | Di solito nessuna azione; controllare che sia giusta |
 | Turno completo nel Calendario: prenotazione NON importata | Tutte e 4 le postazioni erano occupate da altri cognomi | Correggere in Excel e ripetere |
 | Prenotazione senza data o ora dell'esame | Riga dell'elenco senza data/ora: non importata | Correggere in Excel se serve, altrimenti ignorare |

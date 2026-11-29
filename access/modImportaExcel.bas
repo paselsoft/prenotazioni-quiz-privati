@@ -250,7 +250,7 @@ Private Sub ImportaCalendario(vD As Variant, vF As Variant, vP As Variant, vK As
                     If Len(nomi(j)) > 0 Then nNomi = nNomi + 1
                 Next j
             End If
-        ElseIf Len(elencoNomi) > 0 Then
+        ElseIf Len(elencoNomi) > 0 And Not RigaIntestazione(nomi) Then
             Anomalia "Cognomi in una riga del Calendario senza data o ora valida (non importati)", "Calendario riga " & i, elencoNomi
         End If
     Next i
@@ -446,7 +446,30 @@ Private Sub ImportaElenco(v As Variant, vOra As Variant, ByVal ult As Long, _
         Next j
     Next k
 
-    For k = 1 To n                                   ' b) le altre: prima postazione libera
+    For k = 1 To n                                   ' b) cognome scritto in modo diverso nello stesso turno
+        info = pren(k)
+        If info(10) = 0 Then
+            chiaveTurno = CStr(CLng(info(4))) & "|" & info(5)
+            nomi = slot(chiaveTurno)
+            For j = 1 To 4
+                If Len(nomi(j)) > 0 And nomi(j) <> ASSEGNATO Then
+                    If NomeSimile(nomi(j), Split(info(1), "|")(0), Split(info(1), "|")(1)) Then
+                        Anomalia "Cognome scritto in modo diverso nel Calendario: abbinato", _
+                                 Format$(info(4), "dd/mm/yyyy") & " " & OraTesto(CLng(info(5))), _
+                                 "Calendario: " & nomi(j) & " - elenco: " & Replace(info(1), "|", " ") & ", postazione " & j
+                        nomi(j) = ASSEGNATO
+                        slot(chiaveTurno) = nomi
+                        info(10) = j
+                        pren(k) = info
+                        nAbbinati = nAbbinati + 1
+                        Exit For
+                    End If
+                End If
+            Next j
+        End If
+    Next k
+
+    For k = 1 To n                                   ' c) le altre: prima postazione libera
         info = pren(k)
         If info(10) = 0 Then
             chiaveTurno = CStr(CLng(info(4))) & "|" & info(5)
@@ -788,6 +811,37 @@ Private Function NumeroTraParentesi(ByVal s As String) As Variant
     If b > a + 1 Then
         If IsNumeric(Mid$(s, a + 1, b - a - 1)) Then NumeroTraParentesi = CInt(Mid$(s, a + 1, b - a - 1))
     End If
+End Function
+
+' Riga di intestazione di una seduta nel Calendario: "Elenco postazioni", numeri delle postazioni, ecc.
+Private Function RigaIntestazione(nomi As Variant) As Boolean
+    Dim j As Long, numeri As Boolean, altro As Boolean
+    For j = 1 To 4
+        If Len(nomi(j)) > 0 Then
+            If nomi(j) Like "*POSTAZION*" Or nomi(j) Like "*TURN*" Or nomi(j) Like "*PRIVATIST*" Then RigaIntestazione = True: Exit Function
+            If IsNumeric(nomi(j)) Then numeri = True Else altro = True
+        End If
+    Next j
+    RigaIntestazione = (numeri And Not altro)
+End Function
+
+' Il testo scritto nel Calendario e' lo stesso candidato scritto in modo diverso?
+' (spazi, apostrofi o punti diversi, cognome troncato o con il nome, prime 4 lettere uguali)
+Private Function NomeSimile(ByVal nelCalendario As String, ByVal cognome As String, ByVal nome As String) As Boolean
+    Dim a As String, c As String, n As String
+    a = Compatto(nelCalendario): c = Compatto(cognome): n = Compatto(nome)
+    If Len(a) < 3 Or Len(c) < 3 Then Exit Function
+    If InStr(a, c) > 0 Or InStr(c, a) > 0 Then NomeSimile = True: Exit Function
+    If Len(a) >= 4 And Len(c) >= 4 Then
+        If Left$(a, 4) = Left$(c, 4) Then NomeSimile = True: Exit Function
+    End If
+    If Len(n) >= 3 Then
+        If InStr(a, n) > 0 And Left$(a, 2) = Left$(c, 2) Then NomeSimile = True
+    End If
+End Function
+
+Private Function Compatto(ByVal s As String) As String
+    Compatto = UCase$(Replace(Replace(Replace(Replace(s, " ", ""), "'", ""), ".", ""), "`", ""))
 End Function
 
 Private Function RigaNonVuota(v As Variant, ByVal i As Long) As Boolean
