@@ -151,6 +151,26 @@ Marca operativa e telefono **non** hanno una regola nella tabella, perché nei d
 - Quando l'import è giusto, in `QUIZ_DATI.accdb` puoi **rimuovere i due moduli** (Alt+F11, tasto destro › Rimuovi): il file dei dati deve contenere solo tabelle.
 - Al passaggio definitivo il file dei dati andrà nella **cartella di rete** stabile (requisito R4) e si rifarà l'ultimo import dal file Excel del giorno; poi `CollegaTabelle` su ogni copia del programma.
 
+## Fase 3, passo 1 — La Home
+
+File: `modHome.bas` (nello ZIP). Va in **QUIZ_APP.accdb**.
+
+1. Apri `QUIZ_APP.accdb`. Alt+F11 › *File › Importa file…* › `modHome.bas` (dalla cartella su C:). Controlla che il nome sia `modHome`, senza "1".
+2. *Debug › Compila*, poi Ctrl+S.
+3. **Ctrl+G** › `CreaMascheraHome` › Invio. Compare la maschera **frmHome** e da ora si apre da sola all'apertura del file.
+
+| Parte | Cosa mostra |
+|---|---|
+| Barra laterale | Home, Prenota, Cerca, Calendario, Sedute aperte, Scadenze, Email, Nuove sedute, Impostazioni |
+| Riquadri | Prossima seduta e posti liberi, prenotazioni future, posti liberi fino all'ultima seduta, pratiche in scadenza (al posto di "Verifica dati", che in Access non serve più) |
+| Prossime sedute | Le prossime 15 sedute: posti, prenotati, liberi, riempimento, stato dell'email ("DA INVIARE!" quando mancano 3 giorni o meno) |
+| Avvisi | Promemoria email in rosso, email da inviare entro 7 giorni, calendario da estendere, pulizia mensile, pratiche in scadenza |
+| Azioni rapide | Cerca, Email seduta, Nuove sedute, Impostazioni (apre la tabella dei parametri), Pratiche in scadenza, Aggiorna |
+
+Le voci delle finestre non ancora pronte mostrano "arriva nei prossimi passi". La maschera non contiene codice: se serve, `CreaMascheraHome` la ricrea da capo.
+
+**Controllo:** i numeri dei riquadri e della tabella devono essere uguali alla Home di Excel (stessa copia del file usata per l'import).
+
 ## Prossimo passo: fase 3 (maschere principali)
 
 Home, Nuova prenotazione (con prima data utile e controlli), Cerca / Sposta / Annulla / Modifica, Sedute. Come per Excel: io scrivo il codice e le istruzioni, tu importi e provi.
