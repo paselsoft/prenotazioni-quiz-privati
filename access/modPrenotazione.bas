@@ -82,7 +82,7 @@ Public Sub CreaMascheraPrenotazione()
         .RowSourceType = "Table/Query"
         .ColumnCount = 6
         .ColumnHeads = True
-        .ColumnWidths = "0;1474;1247;1247;1077;1021"
+        .ColumnWidths = "0;1588;1588;1134;907;851"
         .BoundColumn = 1
         .FontName = "Segoe UI"
         .FontSize = 9
@@ -106,31 +106,43 @@ Public Sub CreaMascheraPrenotazione()
     Riquadro n, "box2", 12.2, 1.3, 11.3, 13.2, RGB(255, 255, 255), RGB(226, 232, 240)
     Etichetta n, "lbl2", "2. Dati della prenotazione", 12.5, 1.5, 8, 0.6, 12, True, RGB(31, 41, 55)
 
-    Etichetta n, "lblPratica", "Registrazione pratica", 12.5, 2.38, 3.1, 0.5, 10, False, RGB(31, 41, 55)
-    Set c = Casella(n, "txtDataPratica", 15.6, 2.3, 2.6, 0.65)
+    Etichetta n, "lblPratica", "Registrazione pratica", 12.5, 2.38, 3.6, 0.5, 10, False, RGB(31, 41, 55)
+    Set c = Casella(n, "txtDataPratica", 16.1, 2.3, 2.4, 0.65)
     c.Format = "Short Date"
     c.AfterUpdate = "=PrenDataPratica()"
-    Etichetta n, "lblScadenza", "", 18.35, 2.3, 5, 0.85, 9, False, RGB(91, 101, 115)
+    Etichetta n, "lblScadenza", "", 18.65, 2.3, 4.7, 0.85, 9, False, RGB(91, 101, 115)
 
-    Etichetta n, "lblMarca", "Marca operativa", 12.5, 3.33, 3.1, 0.5, 10, False, RGB(31, 41, 55)
-    Etichetta n, "lblPrefisso", "", 15.6, 3.33, 1.1, 0.5, 11, True, RGB(31, 78, 121)
-    Casella n, "txtMarca", 16.7, 3.25, 2.4, 0.65
-    Etichetta n, "lblIstruzioneMarca", "", 19.3, 3.25, 4, 0.85, 8, False, RGB(91, 101, 115)
+    Etichetta n, "lblMarca", "Marca operativa", 12.5, 3.33, 3.6, 0.5, 10, False, RGB(31, 41, 55)
+    Set c = CreateControl(n, acComboBox, acDetail, , , 16.1 * CM, 3.25 * CM, 1.75 * CM, 0.65 * CM)
+    With c
+        .Name = "cboPrefisso"
+        .RowSourceType = "Value List"
+        .ColumnCount = 1
+        .LimitToList = True
+        .FontName = "Segoe UI"
+        .FontSize = 10
+        .FontBold = True
+        .ForeColor = RGB(31, 78, 121)
+        .SpecialEffect = 0
+        .BorderColor = RGB(203, 213, 225)
+    End With
+    Casella n, "txtMarca", 17.95, 3.25, 1.9, 0.65
+    Etichetta n, "lblIstruzioneMarca", "", 20, 3.25, 3.3, 0.85, 8, False, RGB(91, 101, 115)
 
     Riquadro n, "boxPrima", 12.5, 4.3, 10.7, 1.45, RGB(239, 246, 255), RGB(191, 219, 254)
     Etichetta n, "lblPrimaTit", "Prima data utile", 12.8, 4.4, 5, 0.45, 9, False, RGB(91, 101, 115)
     Etichetta n, "lblPrimaData", "", 12.8, 4.85, 6.7, 0.7, 11, True, RGB(31, 78, 121)
     Pulsante n, "btnUsaData", "Usa questa data", "=PrenUsaPrimaData()", 19.6, 4.6, 3.4, 0.85, False
 
-    Etichetta n, "lblSeduta", "Seduta", 12.5, 6.18, 3.1, 0.5, 10, False, RGB(31, 41, 55)
-    Set c = CreateControl(n, acComboBox, acDetail, , , 15.6 * CM, 6.1 * CM, 7.6 * CM, 0.65 * CM)
+    Etichetta n, "lblSeduta", "Seduta", 12.5, 6.18, 3.6, 0.5, 10, False, RGB(31, 41, 55)
+    Set c = CreateControl(n, acComboBox, acDetail, , , 16.1 * CM, 6.1 * CM, 7.1 * CM, 0.65 * CM)
     With c
         .Name = "cboSeduta"
         .RowSourceType = "Table/Query"
         .ColumnCount = 2
         .BoundColumn = 1
-        .ColumnWidths = "0;4309"
-        .ListWidth = 4309
+        .ColumnWidths = "0;4026"
+        .ListWidth = 4026
         .ListRows = 16
         .LimitToList = True
         .FontName = "Segoe UI"
@@ -181,8 +193,11 @@ Public Function PrenApertura()
     Set f = Forms(MASCHERA_PREN)
     RileggiImpostazioni
     mIDCandidato = 0: mIDSeduta = 0: mIDTurno = 0: mPrimaSeduta = 0: mPrimoTurno = 0
-    f!lblPrefisso.Caption = MarcaPrefisso()
-    f!lblIstruzioneMarca.Caption = "scrivi le " & MarcaCifre() & " cifre (o la marca intera)"
+    f!cboPrefisso.RowSource = PrefissiAccettati()
+    f!cboPrefisso = MarcaPrefisso()
+    f!txtMarca = Null
+    f!txtMarca.InputMask = String$(MarcaCifre(), "9")       ' solo cifre, al massimo quelle previste
+    f!lblIstruzioneMarca.Caption = "serie e " & MarcaCifre() & " cifre"
     f!lstCandidati.RowSource = ""
     PulisciCandidato f
     f!txtDataPratica = Date
@@ -294,7 +309,7 @@ End Function
 Public Function PrenSalva()
     Dim f As Form, cognome As String, nome As String, tel As String, tel2 As String, email As String, marca As String
     Dim dp As Date, d As Date, ora As Date, errori As String, avvisi As String, bl As String, blP As String
-    Dim omonimi As Long, testo As String, posto As Long, rs As DAO.Recordset, recapiti As String
+    Dim omonimi As Long, testo As String, posto As Long, rs As DAO.Recordset, recapiti As String, cifreMarca As String
 
     Set f = Forms(MASCHERA_PREN)
     cognome = TestoPulito(f!txtCognome)
@@ -302,7 +317,8 @@ Public Function PrenSalva()
     tel = PulisciTelefono(f!txtTelefono)
     tel2 = PulisciTelefono(f!txtTelefono2)
     email = LCase$(Replace(Replace(Trim$(Nz(f!txtEmail, "")), " ", ""), ";", ""))
-    marca = MarcaNormalizzata(Nz(f!txtMarca, ""))
+    cifreMarca = Replace(Trim$(Nz(f!txtMarca, "")), " ", "")
+    marca = UCase$(Nz(f!cboPrefisso, "")) & cifreMarca
     dp = DataPratica(f)
 
     ' ---------- controlli bloccanti ----------
@@ -315,8 +331,10 @@ Public Function PrenSalva()
     End If
     If tel2 = "?" Then errori = errori & "- Telefono 2 non valido: 9-11 cifre (oppure lascialo vuoto)" & vbLf
     If Len(email) > 0 And Not EmailValida(email) Then errori = errori & "- Email non valida" & vbLf
-    If Len(marca) = 0 Then
+    If Len(cifreMarca) = 0 Then
         errori = errori & "- Marca operativa obbligatoria" & vbLf
+    ElseIf Len(cifreMarca) <> MarcaCifre() Then
+        errori = errori & "- Marca operativa: scrivi tutte le " & MarcaCifre() & " cifre (ne hai scritte " & Len(cifreMarca) & ")" & vbLf
     ElseIf Not MarcaValida(marca) Then
         errori = errori & "- Marca operativa """ & marca & """: formato atteso " & MarcaFormatoTesto() & vbLf
     End If
@@ -513,7 +531,7 @@ Private Sub CercaCandidati(f As Form, ByVal testo As String)
     t = Replace(Replace(Replace(t, "'", "''"), "[", "[[]"), "*", "")
     f!lstCandidati.RowSource = _
         "SELECT TOP 50 C.IDCandidato, C.Cognome, C.Nome, C.Telefono, " & _
-        "Format(Max(S.DataSeduta),'dd/mm/yyyy') AS [Ultima prova], Format(Max(PR.DataRegistrazione),'dd/mm/yyyy') AS Pratica " & _
+        "Format(Max(S.DataSeduta),'dd/mm/yyyy') AS Ultima, Format(Max(PR.DataRegistrazione),'dd/mm/yyyy') AS Pratica " & _
         "FROM (((CANDIDATI AS C LEFT JOIN PRATICHE AS PR ON C.IDCandidato = PR.IDCandidato) " & _
         "LEFT JOIN PRENOTAZIONI AS P ON PR.IDPratica = P.IDPratica) " & _
         "LEFT JOIN TURNI AS T ON P.IDTurno = T.IDTurno) " & _
@@ -619,6 +637,19 @@ Private Function RecapitiCambiati(ByVal idCandidato As Long, ByVal tel As String
     End If
     rs.Close
     If Len(s) > 0 Then RecapitiCambiati = Left$(s, Len(s) - 2)
+End Function
+
+' Serie accettate per il menu della marca (es. "01SI;02SI"), con la serie in uso sempre presente
+Private Function PrefissiAccettati() As String
+    Dim s As String
+    s = UCase$(Replace(Replace(Impostazione(IMP_MARCA_ACCETTATI, "01SI;02SI"), ",", ";"), " ", ""))
+    If InStr(";" & s & ";", ";" & MarcaPrefisso() & ";") = 0 Then s = MarcaPrefisso() & ";" & s
+    Do While InStr(s, ";;") > 0
+        s = Replace(s, ";;", ";")
+    Loop
+    If Left$(s, 1) = ";" Then s = Mid$(s, 2)
+    If Right$(s, 1) = ";" Then s = Left$(s, Len(s) - 1)
+    PrefissiAccettati = s
 End Function
 
 Private Function NullSeVuoto(ByVal s As String) As Variant

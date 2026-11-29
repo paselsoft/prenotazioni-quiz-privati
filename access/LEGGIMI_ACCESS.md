@@ -185,6 +185,7 @@ File: `modRegole.bas`, `modPrenotazione.bas` e il nuovo `modHome.bas` (nello ZIP
 | 1. Candidato | Scrivi le prime lettere del cognome: compare l'elenco dei candidati già presenti con nome, telefono, ultima prova e data della pratica. Un clic lo sceglie. **+ Nuovo candidato** per una persona nuova, anche se ha lo stesso nome di un'altra (omonimo) |
 | Recapiti | Per un candidato già presente cognome e nome sono bloccati; telefono, telefono 2 ed email si possono aggiornare |
 | Registrazione pratica | Oggi per un nuovo candidato, l'ultima data per uno già presente. Accanto: scadenza e prove usate (rosso se scaduta o prove esaurite). Con una data nuova si apre una nuova pratica |
+| Marca operativa | La serie (01SI, 02SI… dalle Impostazioni) si sceglie dal menu, già impostata su quella in uso; nella casella accanto si scrivono solo cifre, al massimo quelle previste (6) |
 | Prima data utile | Prima seduta da domani con un posto libero che rispetta intervallo, scadenza e numero di prove. **Usa questa data** sceglie seduta e turno |
 | Seduta e turno | Le sedute con posti liberi; i turni come pulsanti con ora e posti liberi (i completi disattivati); sotto, la postazione assegnata |
 | Prenota | Controlli come in Excel, riepilogo, conferma. La postazione viene bloccata al salvataggio: se un collega l'ha appena presa si passa alla successiva |
