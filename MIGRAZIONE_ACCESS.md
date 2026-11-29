@@ -300,7 +300,7 @@ Per un ufficio con pochi operatori, tutti in sede e su PC Windows, **Access divi
 
 **Totale**: circa 4–6 settimane di calendario, con l'Excel attuale sempre funzionante fino al passaggio.
 
-**Stato al 29/11/2026**: fasi 1 e 2 **preparate**, da provare in Access. Codice e istruzioni nella cartella `access/` (`LEGGIMI_ACCESS.md`): creazione del database dei dati, import dal file Excel con tabella delle anomalie, collegamento del programma ai dati e query di controllo.
+**Stato al 29/11/2026**: fasi 1 e 2 **realizzate e verificate** in Access (import di prova: 2.017 prenotazioni su 2.018, nessuna anomalia sulle sedute future, prenotazioni future e posti liberi identici alla Home di Excel). Codice e istruzioni nella cartella `access/` (`LEGGIMI_ACCESS.md`): creazione del database dei dati, import dal file Excel con tabella delle anomalie, collegamento del programma ai dati e query di controllo.
 
 ---
 

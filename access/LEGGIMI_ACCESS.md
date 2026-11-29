@@ -1,6 +1,6 @@
 # Migrazione ad Access: fasi 1 e 2 (struttura e import dei dati)
 
-**Data:** 29/11/2026 · **Stato:** codice pronto, da provare in Access
+**Data:** 29/11/2026 · **Stato:** provato e verificato in Access (import di prova del 29/11)
 **Riferimento:** `MIGRAZIONE_ACCESS.md`, capitoli 3–6, 10 e 14
 
 Queste istruzioni creano il **database dei dati** (`QUIZ_DATI.accdb`), ci importano il contenuto del file Excel e preparano il **programma** (`QUIZ_APP.accdb`) collegato ai dati, con alcune query per controllare l'import.
