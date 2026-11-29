@@ -127,8 +127,7 @@ Public Sub CreaMascheraPrenotazione()
         .BorderColor = RGB(203, 213, 225)
     End With
     Set c = Casella(n, "txtMarca", 20.45, 3.25, 1.9, 0.65)
-    c.OnClick = "=PrenMarcaCursore()"
-    c.OnGotFocus = "=PrenMarcaCursore()"
+    c.OnChange = "=PrenMarcaCambiata()"
     Etichetta n, "lblIstruzioneMarca", "", 22.5, 3.25, 3.3, 0.85, 8, False, RGB(91, 101, 115)
 
     Riquadro n, "boxPrima", 15, 4.3, 10.7, 1.45, RGB(239, 246, 255), RGB(191, 219, 254)
@@ -198,7 +197,7 @@ Public Function PrenApertura()
     f!cboPrefisso.RowSource = PrefissiAccettati()
     f!cboPrefisso = MarcaPrefisso()
     f!txtMarca = Null
-    f!txtMarca.InputMask = String$(MarcaCifre(), "9")       ' solo cifre, al massimo quelle previste
+    f!txtMarca.InputMask = ""                               ' niente maschera: le cifre le controlla PrenMarcaCambiata
     f!lblIstruzioneMarca.Caption = "serie e " & MarcaCifre() & " cifre"
     f!lstCandidati.RowSource = ""
     PulisciCandidato f
@@ -302,15 +301,34 @@ Public Function PrenScegliTurno(ByVal k As Long)
     End If
 End Function
 
-' Nella casella delle cifre della marca il cursore va subito dopo l'ultima cifra scritta
-' (all'inizio se e' vuota), anche se si clicca piu' a destra sui trattini della maschera
-Public Function PrenMarcaCursore()
-    Dim c As Control, t As String
-    On Error Resume Next
-    Set c = Forms(MASCHERA_PREN)!txtMarca
-    t = Replace(Replace(Nz(c.Text, ""), "_", ""), " ", "")
-    c.SelStart = Len(t)
-    c.SelLength = 0
+' Casella delle cifre della marca, mentre si scrive: tiene solo le cifre, al massimo quelle previste.
+' Se si scrive o incolla la marca intera (es. 02SI123456) la serie va nel menu e restano le cifre.
+Public Function PrenMarcaCambiata()
+    Static occupato As Boolean
+    Dim f As Form, c As Control, t As String, pulito As String, i As Long, serie As String
+    If occupato Then Exit Function
+    occupato = True
+    On Error GoTo Fine
+    Set f = Forms(MASCHERA_PREN)
+    Set c = f!txtMarca
+    t = UCase$(Replace(c.Text, " ", ""))
+    If Len(t) >= 4 Then
+        serie = Left$(t, 4)
+        If serie Like "##[A-Z][A-Z]" And InStr(";" & PrefissiAccettati() & ";", ";" & serie & ";") > 0 Then
+            f!cboPrefisso = serie
+            t = Mid$(t, 5)
+        End If
+    End If
+    For i = 1 To Len(t)
+        If Mid$(t, i, 1) Like "#" Then pulito = pulito & Mid$(t, i, 1)
+    Next i
+    If Len(pulito) > MarcaCifre() Then pulito = Left$(pulito, MarcaCifre())
+    If pulito <> c.Text Then
+        c.Text = pulito
+        c.SelStart = Len(pulito)
+    End If
+Fine:
+    occupato = False
 End Function
 
 Public Function PrenChiudi()
