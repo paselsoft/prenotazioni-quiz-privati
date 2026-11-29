@@ -126,7 +126,9 @@ Public Sub CreaMascheraPrenotazione()
         .SpecialEffect = 0
         .BorderColor = RGB(203, 213, 225)
     End With
-    Casella n, "txtMarca", 20.45, 3.25, 1.9, 0.65
+    Set c = Casella(n, "txtMarca", 20.45, 3.25, 1.9, 0.65)
+    c.OnClick = "=PrenMarcaCursore()"
+    c.OnGotFocus = "=PrenMarcaCursore()"
     Etichetta n, "lblIstruzioneMarca", "", 22.5, 3.25, 3.3, 0.85, 8, False, RGB(91, 101, 115)
 
     Riquadro n, "boxPrima", 15, 4.3, 10.7, 1.45, RGB(239, 246, 255), RGB(191, 219, 254)
@@ -298,6 +300,17 @@ Public Function PrenScegliTurno(ByVal k As Long)
         f!lblPostazione.Caption = "Turno completo: scegline un altro."
         f!lblPostazione.ForeColor = RGB(185, 28, 28)
     End If
+End Function
+
+' Nella casella delle cifre della marca il cursore va subito dopo l'ultima cifra scritta
+' (all'inizio se e' vuota), anche se si clicca piu' a destra sui trattini della maschera
+Public Function PrenMarcaCursore()
+    Dim c As Control, t As String
+    On Error Resume Next
+    Set c = Forms(MASCHERA_PREN)!txtMarca
+    t = Replace(Replace(Nz(c.Text, ""), "_", ""), " ", "")
+    c.SelStart = Len(t)
+    c.SelLength = 0
 End Function
 
 Public Function PrenChiudi()
