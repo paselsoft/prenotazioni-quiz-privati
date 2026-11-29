@@ -82,7 +82,7 @@ Public Sub CreaMascheraPrenotazione()
         .RowSourceType = "Table/Query"
         .ColumnCount = 6
         .ColumnHeads = True
-        .ColumnWidths = "0;1588;1588;1134;907;851"
+        .ColumnWidths = "0;1928;1418;1106;794;794"     ' cm: 3,4 - 2,5 - 1,95 - 1,4 - 1,4 (+ spazio per la barra di scorrimento)
         .BoundColumn = 1
         .FontName = "Segoe UI"
         .FontSize = 9
@@ -531,7 +531,7 @@ Private Sub CercaCandidati(f As Form, ByVal testo As String)
     t = Replace(Replace(Replace(t, "'", "''"), "[", "[[]"), "*", "")
     f!lstCandidati.RowSource = _
         "SELECT TOP 50 C.IDCandidato, C.Cognome, C.Nome, C.Telefono, " & _
-        "Format(Max(S.DataSeduta),'dd/mm/yyyy') AS Ultima, Format(Max(PR.DataRegistrazione),'dd/mm/yyyy') AS Pratica " & _
+        "Format(Max(S.DataSeduta),'dd/mm/yy') AS Ultima, Format(Max(PR.DataRegistrazione),'dd/mm/yy') AS Pratica " & _
         "FROM (((CANDIDATI AS C LEFT JOIN PRATICHE AS PR ON C.IDCandidato = PR.IDCandidato) " & _
         "LEFT JOIN PRENOTAZIONI AS P ON PR.IDPratica = P.IDPratica) " & _
         "LEFT JOIN TURNI AS T ON P.IDTurno = T.IDTurno) " & _
