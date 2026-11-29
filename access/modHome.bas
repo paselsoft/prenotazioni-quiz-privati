@@ -14,7 +14,7 @@ Option Explicit
 ' Richiede modCollegaTabelle, modImpostazioni, modQueryBase (qSeduteFuture).
 ' ============================================================================
 
-Public Const VERSIONE_PROGRAMMA As String = "29/11/2026 Access 1"
+Public Const VERSIONE_PROGRAMMA As String = "29/11/2026 Access 1b"
 Public Const MASCHERA_HOME As String = "frmHome"
 
 Private Const CM As Long = 567                    ' twip per centimetro
@@ -64,7 +64,7 @@ Public Sub CreaMascheraHome()
 
     ' ---------- intestazione ----------
     Etichetta nomeTemp, "lblTitolo", "Prenotazione quiz privatisti", 4.2, 0.35, 12, 0.9, 18, True, RGB(31, 78, 121)
-    Etichetta nomeTemp, "lblSottotitolo", "", 4.2, 1.25, 13, 0.5, 9, False, RGB(91, 101, 115)
+    Etichetta nomeTemp, "lblSottotitolo", "", 4.2, 1.25, 15.4, 0.5, 9, False, RGB(91, 101, 115)
     Pulsante nomeTemp, "btnNuova", "+  Nuova prenotazione", "=HomeNav(""Prenota"")", 19.8, 0.45, 5.6, 1.05, True
 
     ' ---------- riquadri ----------
@@ -86,7 +86,7 @@ Public Sub CreaMascheraHome()
         .RowSource = "qProssimeSedute"
         .ColumnCount = 7
         .ColumnHeads = True
-        .ColumnWidths = "0;1871;794;1077;794;1304;1588"     ' twip (1 cm = 567): vale con qualsiasi separatore decimale
+        .ColumnWidths = "0;1871;624;964;794;1077;2098"     ' twip (1 cm = 567): vale con qualsiasi separatore decimale
         .BoundColumn = 1
         .FontName = "Segoe UI"
         .FontSize = 10
@@ -227,7 +227,7 @@ Public Function HomeAggiorna()
 
     ' riquadri, tabella, avvisi
     f!lblSottotitolo.Caption = "Aggiornato il " & Format$(Now, "dd/mm/yyyy") & " alle " & Format$(Now, "hh:nn") & _
-                               "   -   Versione programma " & VERSIONE_PROGRAMMA & "   -   Dati: " & NomeFile(PercorsoDati())
+                               "   -   Versione " & VERSIONE_PROGRAMMA & "   -   Dati: " & NomeFile(PercorsoDati())
     Riquadro4 f, 1, "Prossima seduta", IIf(prima > 0, Format$(prima, "ddd dd/mm"), "-"), _
               IIf(prima > 0, liberiPrima & IIf(liberiPrima = 1, " posto libero", " posti liberi"), "nessuna seduta aperta")
     Riquadro4 f, 2, "Prenotazioni future", CStr(totPrenotati), "nelle sedute aperte"
