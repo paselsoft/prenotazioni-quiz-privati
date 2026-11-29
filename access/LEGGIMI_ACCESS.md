@@ -171,6 +171,26 @@ Le voci delle finestre non ancora pronte mostrano "arriva nei prossimi passi". L
 
 **Controllo:** i numeri dei riquadri e della tabella devono essere uguali alla Home di Excel (stessa copia del file usata per l'import).
 
+## Fase 3, passo 2 — Nuova prenotazione
+
+File: `modRegole.bas`, `modPrenotazione.bas` e il nuovo `modHome.bas` (nello ZIP). Vanno in **QUIZ_APP.accdb**.
+
+1. Chiudi la Home. Nel riquadro a sinistra: tasto destro su **modHome** › **Elimina**.
+2. Alt+F11 › *File › Importa file…* › `modHome.bas`, `modRegole.bas`, `modPrenotazione.bas` (dalla cartella su C:). Controlla i nomi: niente "1" in fondo.
+3. *Debug › Compila*, poi Ctrl+S.
+4. **Ctrl+G** › `CreaMascheraHome` (la Home ricreata: "Prenota" e "+ Nuova prenotazione" ora aprono la finestra), poi `CreaMascheraPrenotazione`.
+
+| Parte | Come funziona |
+|---|---|
+| 1. Candidato | Scrivi le prime lettere del cognome: compare l'elenco dei candidati già presenti con nome, telefono, ultima prova e data della pratica. Un clic lo sceglie. **+ Nuovo candidato** per una persona nuova, anche se ha lo stesso nome di un'altra (omonimo) |
+| Recapiti | Per un candidato già presente cognome e nome sono bloccati; telefono, telefono 2 ed email si possono aggiornare |
+| Registrazione pratica | Oggi per un nuovo candidato, l'ultima data per uno già presente. Accanto: scadenza e prove usate (rosso se scaduta o prove esaurite). Con una data nuova si apre una nuova pratica |
+| Prima data utile | Prima seduta da domani con un posto libero che rispetta intervallo, scadenza e numero di prove. **Usa questa data** sceglie seduta e turno |
+| Seduta e turno | Le sedute con posti liberi; i turni come pulsanti con ora e posti liberi (i completi disattivati); sotto, la postazione assegnata |
+| Prenota | Controlli come in Excel, riepilogo, conferma. La postazione viene bloccata al salvataggio: se un collega l'ha appena presa si passa alla successiva |
+
+**Prova consigliata** (sul database di prova, non serve tenerla): una prenotazione per un candidato già presente e una per un nuovo candidato; poi controlla che la Home mostri un posto libero in meno nella seduta scelta. Prova anche un errore voluto (marca sbagliata, data troppo vicina a un'altra prova) per vedere i messaggi.
+
 ## Prossimo passo: fase 3 (maschere principali)
 
 Home, Nuova prenotazione (con prima data utile e controlli), Cerca / Sposta / Annulla / Modifica, Sedute. Come per Excel: io scrivo il codice e le istruzioni, tu importi e provi.

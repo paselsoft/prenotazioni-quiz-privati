@@ -14,10 +14,10 @@ Option Explicit
 ' Richiede modCollegaTabelle, modImpostazioni, modQueryBase (qSeduteFuture).
 ' ============================================================================
 
-Public Const VERSIONE_PROGRAMMA As String = "29/11/2026 Access 1b"
+Public Const VERSIONE_PROGRAMMA As String = "29/11/2026 Access 2"
 Public Const MASCHERA_HOME As String = "frmHome"
 
-Private Const CM As Long = 567                    ' twip per centimetro
+Public Const CM As Long = 567                     ' twip per centimetro
 
 ' ============================== Costruzione della maschera ==============================
 
@@ -143,7 +143,7 @@ Private Sub CreaQueryHome()
     Next q
     db.CreateQueryDef "qProssimeSedute", _
         "SELECT TOP 15 S.IDSeduta, Format(S.DataSeduta,""ddd dd/mm/yyyy"") AS Seduta, S.PostiTotali AS Posti, " & _
-        "S.Prenotati, S.Liberi, Format(IIf(S.PostiTotali>0,S.Prenotati/S.PostiTotali,0),""0%"") AS Riempimento, " & _
+        "S.Prenotati, S.Liberi, Format(IIf(S.PostiTotali>0,S.Prenotati/S.PostiTotali,0),""0%"") AS Pieno, " & _
         "IIf(E.UltimoInvio Is Null, IIf(S.Prenotati=0,""-"",IIf(S.DataSeduta-Date()<=GiorniPromemoriaEmail(),""DA INVIARE!"",""Da inviare"")), " & _
         """Inviata il "" & Format(E.UltimoInvio,""dd/mm/yyyy"")) AS Email " & _
         "FROM qSeduteFuture AS S LEFT JOIN " & _
@@ -245,6 +245,8 @@ Public Function HomeNav(ByVal voce As String)
     Select Case voce
         Case "Home"
             HomeAggiorna
+        Case "Prenota"
+            ApriNuovaPrenotazione
         Case "Impostazioni"
             DoCmd.OpenTable "IMPOSTAZIONI", acViewNormal, acEdit
             MsgBox "Modifica solo la colonna Valore. Chiudi la tabella per tornare alla Home.", vbInformation, "Impostazioni"
@@ -314,7 +316,7 @@ Private Function NomeFile(ByVal percorso As String) As String
     If Len(NomeFile) = 0 Then NomeFile = "non collegati"
 End Function
 
-Private Function Etichetta(ByVal nomeForm As String, ByVal nome As String, ByVal testo As String, _
+Public Function Etichetta(ByVal nomeForm As String, ByVal nome As String, ByVal testo As String, _
                            ByVal x As Double, ByVal y As Double, ByVal w As Double, ByVal h As Double, _
                            ByVal dimensione As Integer, ByVal grassetto As Boolean, ByVal colore As Long, _
                            Optional ByVal allineamento As Integer = 1) As Control
@@ -332,7 +334,7 @@ Private Function Etichetta(ByVal nomeForm As String, ByVal nome As String, ByVal
     Set Etichetta = c
 End Function
 
-Private Sub Riquadro(ByVal nomeForm As String, ByVal nome As String, ByVal x As Double, ByVal y As Double, _
+Public Sub Riquadro(ByVal nomeForm As String, ByVal nome As String, ByVal x As Double, ByVal y As Double, _
                      ByVal w As Double, ByVal h As Double, ByVal sfondo As Long, ByVal bordo As Long)
     Dim c As Control
     Set c = CreateControl(nomeForm, acRectangle, acDetail, , , x * CM, y * CM, w * CM, h * CM)
@@ -344,7 +346,7 @@ Private Sub Riquadro(ByVal nomeForm As String, ByVal nome As String, ByVal x As 
     c.SpecialEffect = 0
 End Sub
 
-Private Sub Pulsante(ByVal nomeForm As String, ByVal nome As String, ByVal testo As String, ByVal azione As String, _
+Public Sub Pulsante(ByVal nomeForm As String, ByVal nome As String, ByVal testo As String, ByVal azione As String, _
                      ByVal x As Double, ByVal y As Double, ByVal w As Double, ByVal h As Double, ByVal principale As Boolean)
     Dim c As Control
     Set c = CreateControl(nomeForm, acCommandButton, acDetail, , , x * CM, y * CM, w * CM, h * CM)
@@ -354,18 +356,23 @@ Private Sub Pulsante(ByVal nomeForm As String, ByVal nome As String, ByVal testo
     c.FontName = "Segoe UI"
     c.FontSize = IIf(principale, 11, 9)
     c.FontBold = principale
-    On Error Resume Next                          ' colori dei pulsanti: Access 2010 e successivi
-    c.UseTheme = True
-    c.BackColor = IIf(principale, RGB(31, 78, 121), RGB(255, 255, 255))
-    c.ForeColor = IIf(principale, RGB(255, 255, 255), RGB(31, 41, 55))
-    c.BorderColor = IIf(principale, RGB(31, 78, 121), RGB(203, 213, 225))
-    c.HoverColor = IIf(principale, RGB(37, 99, 155), RGB(239, 246, 255))
-    c.HoverForeColor = IIf(principale, RGB(255, 255, 255), RGB(31, 41, 55))
-    c.PressedColor = IIf(principale, RGB(23, 59, 92), RGB(219, 234, 254))
-    c.PressedForeColor = IIf(principale, RGB(255, 255, 255), RGB(31, 41, 55))
+    ColoraPulsante c, principale
 End Sub
 
-Private Sub EliminaMascheraSeEsiste(ByVal nome As String)
+' Colori di un pulsante: blu pieno (principale o turno scelto) oppure bianco con bordo
+Public Sub ColoraPulsante(c As Control, ByVal pieno As Boolean)
+    On Error Resume Next                          ' colori dei pulsanti: Access 2010 e successivi
+    c.UseTheme = True
+    c.BackColor = IIf(pieno, RGB(31, 78, 121), RGB(255, 255, 255))
+    c.ForeColor = IIf(pieno, RGB(255, 255, 255), RGB(31, 41, 55))
+    c.BorderColor = IIf(pieno, RGB(31, 78, 121), RGB(203, 213, 225))
+    c.HoverColor = IIf(pieno, RGB(37, 99, 155), RGB(239, 246, 255))
+    c.HoverForeColor = IIf(pieno, RGB(255, 255, 255), RGB(31, 41, 55))
+    c.PressedColor = IIf(pieno, RGB(23, 59, 92), RGB(219, 234, 254))
+    c.PressedForeColor = IIf(pieno, RGB(255, 255, 255), RGB(31, 41, 55))
+End Sub
+
+Public Sub EliminaMascheraSeEsiste(ByVal nome As String)
     Dim o As AccessObject
     For Each o In CurrentProject.AllForms
         If o.Name = nome Then
@@ -376,7 +383,7 @@ Private Sub EliminaMascheraSeEsiste(ByVal nome As String)
     Next o
 End Sub
 
-Private Function EsisteQuery(ByVal nome As String) As Boolean
+Public Function EsisteQuery(ByVal nome As String) As Boolean
     Dim q As DAO.QueryDef
     For Each q In CurrentDb.QueryDefs
         If q.Name = nome Then EsisteQuery = True: Exit Function
