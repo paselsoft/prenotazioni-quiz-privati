@@ -325,7 +325,7 @@ Durante il lavoro ho trovato alcuni errori miei nella Parte B. Sono stati corret
 | Bassa | Sedute fino al 26/01/2027 con data "a catena" (+3/+4) | Funzionano; le nuove sedute hanno la data scritta come valore |
 | Bassa | Ordinamento dell'elenco con i fogli protetti | Serve `SbloccaFogli`; in alternativa si può escludere l'Elenco dalla protezione |
 | Bassa | Prenotazioni già in elenco senza data di registrazione della pratica | Aggiungerla con **Modifica dati** quando serve, o alla prossima prenotazione del candidato |
-| Futuro | Migrazione multiutente (Access, Lists + Power Apps o Excel diviso): vedi A.11 e `MIGRAZIONE_ACCESS.md` | Da valutare dopo qualche settimana d'uso (l'esito delle prove è stato escluso) |
+| In corso | Migrazione ad Access: fasi 1 e 2 verificate; fase 3: Home e Nuova prenotazione provate in Access | Prossimo: Cerca / Sposta / Annulla / Modifica, poi Sedute, Calendario, Email, Scadenze, pulizia e backup |
 
 **Lista dei miglioramenti proposti il 29/11/2026** (numeri originali). Le voci 4, 5, 7 e 8, la correzione della finestra Email in sola lettura e le macro senza avviso di sicurezza (Percorso attendibile) sono state **tolte perché non servono**.
 
@@ -396,6 +396,8 @@ Dopo ogni modifica al codice: aggiornare `VERSIONE_MACRO` in `Versione.bas` e *D
 - Correzione: "CreaFoglioImpostazioni" si fermava con il foglio protetto (convalida dei dati); ora sblocca e riprotegge da sola. Miglioramenti 35–37 provati in Excel: funzionano.
 - **Pratiche in scadenza** (foglio Scadenze), **pulizia mensile proposta all'apertura**, **avviso di sola lettura** con il nome del collega e blocco delle modifiche, **EliminaSeduteDal**. Versione macro "29/11/2026 b".
 - **Mockup dell'app Access** (pagina privata): Home, Nuova prenotazione, Calendario della settimana, Cerca/Sposta/Annulla.
+- **Migrazione ad Access, fasi 1 e 2** (cartella `access/`, istruzioni in `access/LEGGIMI_ACCESS.md`): creazione del database dei dati con tabelle, regole e relazioni (`modCreaDatabase.bas`), import dal file Excel in una transazione con tabella delle anomalie (`modImportaExcel.bas`), collegamento del programma ai dati, impostazioni e query di controllo (`modCollegaTabelle.bas`, `modImpostazioni.bas`, `modQueryBase.bas`). Provato in Access il 29/11 sera: dopo due correzioni (righe di intestazione del Calendario, cognomi scritti in modo diverso) 2.017 prenotazioni importate su 2.018, nessuna anomalia sulle sedute future; prenotazioni future (132) e posti liberi seduta per seduta identici alla Home di Excel.
+- **Access, fase 3**: maschera **Home** (`modHome.bas`: riquadri, prossime sedute, avvisi, azioni rapide; numeri identici alla Home di Excel) e finestra **Nuova prenotazione** (`modRegole.bas`, `modPrenotazione.bas`: ricerca del candidato con omonimi separati, pratica, serie della marca da menu e sole cifre, prima data utile, turni come pulsanti, postazione bloccata al salvataggio). Provate in Access: una prenotazione salvata e conteggi aggiornati.
 
 ## A.11 Evoluzione futura: documenti e mockup
 

@@ -300,6 +300,8 @@ Per un ufficio con pochi operatori, tutti in sede e su PC Windows, **Access divi
 
 **Totale**: circa 4–6 settimane di calendario, con l'Excel attuale sempre funzionante fino al passaggio.
 
+**Stato al 29/11/2026**: fasi 1 e 2 **realizzate e verificate** in Access (import di prova: 2.017 prenotazioni su 2.018, nessuna anomalia sulle sedute future, prenotazioni future e posti liberi identici alla Home di Excel). Codice e istruzioni nella cartella `access/` (`LEGGIMI_ACCESS.md`): creazione del database dei dati, import dal file Excel con tabella delle anomalie, collegamento del programma ai dati e query di controllo.
+
 ---
 
 ## 11. Rischi e come ridurli
@@ -384,6 +386,8 @@ Con questi numeri la decisione diventa semplice.
 | **REGISTRO_PULIZIE** | IDPulizia, DataOra, Operatore, Soglia, Eliminate | — | |
 | **IMPOSTAZIONI** | Parametro, Valore, Descrizione | — | Stessi parametri del foglio Excel |
 | **CHIUSURE** (facoltativa) | Data, Motivo | — | Festività, per aprire più sedute insieme |
+
+**Differenze nella versione realizzata** (`access/modCreaDatabase.bas`, 29/11/2026): in SEDUTE il campo si chiama `DataSeduta` (`Data` è una parola riservata di Access); CHIUSURE non c'è, perché i giorni di chiusura restano nel parametro di IMPOSTAZIONI come in Excel; REGISTRO_PULIZIE ha i conteggi separati (prenotazioni, candidati, cognomi, righe da verificare); c'è in più IMPORT_ANOMALIE per i controlli dell'import. Marca operativa e telefono non hanno una regola di convalida nella tabella, perché nei dati vecchi ci sono valori fuori formato: il controllo resta nelle maschere.
 
 ---
 
