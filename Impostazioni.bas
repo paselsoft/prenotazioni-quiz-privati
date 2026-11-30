@@ -26,6 +26,7 @@ Public Const IMP_GIORNI_CHIUSURA As String = "Altri giorni di chiusura (niente s
 Public Const IMP_PROMEMORIA_EMAIL As String = "Promemoria email: giorni prima della seduta"
 Public Const IMP_AVVISO_SCADENZA As String = "Pratiche in scadenza: giorni di anticipo"
 Public Const IMP_PROPONI_PULIZIA As String = "Proponi la pulizia mensile all'apertura"
+Public Const IMP_MODALITA_APP As String = "Nascondi barra multifunzione e barra della formula"
 Public Const IMP_EMAIL_TESTO As String = "Email seduta: testo"
 
 Private Const EMAIL_OGGETTO_PREDEFINITO As String = "Convocazione esame di teoria - [DATA]"
@@ -88,6 +89,8 @@ Public Sub CreaFoglioImpostazioni()
         "Il foglio Scadenze elenca i candidati con la pratica che scade entro questi giorni, prove ancora disponibili e nessuna prova prenotata.")
     aggiunti = aggiunti + AggiungiParametro(ws, IMP_PROPONI_PULIZIA, "SI", "SINO", _
         "SI = all'apertura del file, se la pulizia mensile e' da fare, il file la propone (una volta al giorno). NO = solo l'avviso sulla Home.")
+    aggiunti = aggiunti + AggiungiParametro(ws, IMP_MODALITA_APP, "SI", "SINO", _
+        "SI = il file si apre come un'app, senza barra multifunzione e barra della formula (tornano negli altri file). Ctrl+Maiusc+B le mostra o le nasconde.")
 
     RiproteggiFoglio ws
     ThisWorkbook.Save
@@ -250,6 +253,10 @@ End Function
 
 Public Function ProponiPuliziaAttiva() As Boolean
     ProponiPuliziaAttiva = (UCase$(Left$(Impostazione(IMP_PROPONI_PULIZIA, "SI"), 1)) <> "N")
+End Function
+
+Public Function ModalitaAppAttiva() As Boolean
+    ModalitaAppAttiva = (UCase$(Left$(Impostazione(IMP_MODALITA_APP, "SI"), 1)) <> "N")
 End Function
 
 Public Function GiorniPromemoriaEmail() As Long

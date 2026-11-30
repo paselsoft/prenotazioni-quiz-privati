@@ -4,6 +4,7 @@ Option Explicit
 ' All'apertura: backup del giorno, protezione dei fogli, poi il file si apre sul foglio Home aggiornato
 ' e controlla sola lettura (file aperto da un collega) e pulizia mensile;
 ' la Home e i fogli Settimana, Sedute aperte e Scadenze si aggiornano ogni volta che ci si torna.
+' Modalita' app: barra multifunzione e barra della formula nascoste in questo file, visibili negli altri.
 
 Private Sub Workbook_Open()
     On Error Resume Next
@@ -12,6 +13,21 @@ Private Sub Workbook_Open()
     ThisWorkbook.Worksheets("Home").Activate
     AggiornaHome
     Application.OnTime Now + TimeSerial(0, 0, 1), "ControlliAvvio"     ' sola lettura e pulizia mensile, a file gia' visibile
+End Sub
+
+Private Sub Workbook_Activate()
+    On Error Resume Next
+    EntraModalitaApp
+End Sub
+
+Private Sub Workbook_Deactivate()
+    On Error Resume Next
+    EsciModalitaApp
+End Sub
+
+Private Sub Workbook_BeforeClose(Cancel As Boolean)
+    On Error Resume Next
+    EsciModalitaApp
 End Sub
 
 Private Sub Workbook_SheetActivate(ByVal Sh As Object)

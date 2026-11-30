@@ -17,6 +17,7 @@ Private Const NOME_PROPOSTA As String = "mpUltimaPropostaPulizia"   ' nome nasco
 
 Public Sub ControlliAvvio()
     On Error Resume Next
+    If ActiveSheet.Name = "Home" Then NascondiSelezione ActiveSheet   ' a file visibile: toglie il bordo della cella selezionata
     If ThisWorkbook.ReadOnly Then
         AvvisoSolaLettura
         Exit Sub                                ' in sola lettura non si propone la pulizia
