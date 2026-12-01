@@ -6,14 +6,34 @@ Option Explicit
 '   CreaFoglioIstruzioni -> crea (o riscrive) il foglio "Istruzioni" con la
 '                           guida rapida (Home in stile app, Settimana, Sedute aperte,
 '                           finestre). Dalla Home si apre con la voce "Istruzioni".
+'   AggiornaIstruzioni   -> all'apertura del foglio (Questa_cartella_di_lavoro): se le
+'                           macro sono state aggiornate riscrive la guida, senza messaggi
 ' Nel testo i segni {a} {e} {i} {o} {u} {E} {<} {>} diventano a' e' i' o' u'
 ' accentate, E' maiuscola e le virgolette basse (il codice VBA resta ASCII).
 ' ============================================================================
 
 Public Const FOGLIO_ISTRUZIONI As String = "Istruzioni"
+Private Const CELLA_VERSIONE As String = "Z1"       ' versione delle macro che ha scritto la guida (testo nascosto)
 
 Public Sub CreaFoglioIstruzioni()
-    Dim ws As Worksheet, home As Worksheet, dopo As Worksheet, r As Long, n As Variant
+    ScriviIstruzioni False
+End Sub
+
+' All'apertura del foglio: guida riscritta se e' di una versione precedente delle macro
+Public Sub AggiornaIstruzioni()
+    Dim ws As Worksheet
+    On Error Resume Next
+    Set ws = ThisWorkbook.Worksheets(FOGLIO_ISTRUZIONI)
+    If ws Is Nothing Then Exit Sub
+    If CStr(ws.Range(CELLA_VERSIONE).Value) <> VERSIONE_MACRO And Not ThisWorkbook.ReadOnly Then
+        ScriviIstruzioni True
+    Else
+        NascondiSelezione ws
+    End If
+End Sub
+
+Private Sub ScriviIstruzioni(ByVal silenzioso As Boolean)
+    Dim ws As Worksheet, home As Worksheet, dopo As Worksheet, r As Long, n As Variant, eventi As Boolean
     On Error Resume Next
     Set ws = ThisWorkbook.Worksheets(FOGLIO_ISTRUZIONI)
     Set home = ThisWorkbook.Worksheets("Home")
@@ -21,6 +41,8 @@ Public Sub CreaFoglioIstruzioni()
         If dopo Is Nothing Then Set dopo = ThisWorkbook.Worksheets(CStr(n))
     Next n
     On Error GoTo 0
+    eventi = Application.EnableEvents
+    Application.EnableEvents = False                    ' niente AggiornaIstruzioni mentre si scrive
     Application.ScreenUpdating = False
     If ws Is Nothing Then
         If dopo Is Nothing Then
@@ -56,8 +78,10 @@ Public Sub CreaFoglioIstruzioni()
 
     Riga ws, r, "H", "La Home"
     Riga ws, r, "S", "All'apertura il file salva il backup del giorno e mostra la Home, che si aggiorna da sola ogni volta che ci torni."
-    Riga ws, r, "S", "Barra laterale blu: Home, Prenota, Cerca, Calendario, Sedute aperte, Email, Nuove sedute, Verifica, Istruzioni."
+    Riga ws, r, "S", "Il file si apre come un'app, senza barra multifunzione e barra della formula: Ctrl+Maiusc+B le mostra o le nasconde (negli altri file restano visibili)."
+    Riga ws, r, "S", "Barra laterale blu: Home, Prenota, Cerca, Calendario, Sedute aperte, Scadenze, Email, Nuove sedute, Verifica, Istruzioni."
     Riga ws, r, "S", "Riquadri in alto: prossima seduta, prenotazioni future, posti liberi, incongruenze. Sotto: prossime sedute (clic su {<}Apri{>} per vederle nel Calendario), Avvisi e Azioni rapide."
+    Riga ws, r, "S", "Avvisi in rosso: email da inviare per una seduta vicina, posti liberi in esaurimento (soglia nel foglio Impostazioni: apri nuove sedute), file aperto da un collega."
 
     Riga ws, r, "H", "Prenotare un candidato"
     Riga ws, r, "1", "Apri la finestra: {<}+ Nuova prenotazione{>} o {<}Prenota{>} nella Home; oppure clic su un posto {<}libero{>} nel foglio Settimana o su un turno libero in Sedute aperte (seduta, turno e posto sono gi{a} scelti)."
@@ -71,12 +95,14 @@ Public Sub CreaFoglioIstruzioni()
     Riga ws, r, "S", "{<}Calendario{>} (Home) apre il foglio Settimana: una scheda per seduta. Nome in azzurro = prenotato (clic: lo mostra nel Calendario); {<}libero{>} in verde = clic per prenotare; grigio = postazione non attiva."
     Riga ws, r, "S", "Nel foglio Settimana: frecce < e > e {<}Oggi{>} per cambiare settimana, {<}Stampa{>} per l'anteprima, {<}Calendario{>} per quello completo."
     Riga ws, r, "S", "{<}Sedute aperte{>}: tutte le sedute future con almeno un posto libero, con i posti di ogni turno e lo stato dell'email. Clic su un turno libero per prenotare, su {<}Settimana >{>} per vedere la settimana."
+    Riga ws, r, "S", "Sotto la tabella di Sedute aperte c'{e} il dettaglio di ogni seduta aperta, come nel foglio Settimana: cognomi per turno e postazione, clic su {<}libero{>} per prenotare."
 
     Riga ws, r, "H", "Cercare, modificare, spostare o annullare"
     Riga ws, r, "S", "Premi {<}Cerca{>} (Home, Settimana o Sedute aperte), cerca per cognome, nome, marca o telefono e seleziona la prenotazione."
     Riga ws, r, "S", "{<}Modifica dati{>}: cognome, nome, telefono, email, marca, registrazione pratica (data e ora si cambiano con {<}Sposta{>})."
     Riga ws, r, "S", "{<}Sposta{>}: scegli nuova seduta e turno, poi premi {<}Sposta{>}.   {<}Annulla prenotazione{>}: elimina la prenotazione e libera il posto."
     Riga ws, r, "S", "{<}Mostra nel Calendario{>} (o doppio clic sulla riga) e {<}Mostra nell'elenco{>} portano alla prenotazione."
+    Riga ws, r, "S", "Cerca trova anche i cognomi scritti solo nel Calendario, senza prenotazione in elenco: hanno nome {<}(solo nel Calendario){>}. Sposta, Modifica e Mostra nell'elenco propongono di completare la prenotazione (seduta e turno gi{a} scelti); Annulla libera il posto."
 
     Riga ws, r, "H", "Sedute"
     Riga ws, r, "S", "{<}Nuove sedute{>} (Home): S{i} = tutti i marted{i} e venerd{i} fino alla data che scegli; No = una sola seduta. Festivit{a} e giorni di chiusura sono saltati da soli."
@@ -92,12 +118,17 @@ Public Sub CreaFoglioIstruzioni()
     Riga ws, r, "S", "Dopo l'invio premi {<}Segna come inviata{>}: Home, Settimana e Sedute aperte mostreranno {<}Email inviata{>}."
 
     Riga ws, r, "H", "Controlli e manutenzione"
-    Riga ws, r, "S", "Se la Home segnala incongruenze: {<}Verifica{>}. Nel foglio Verifica: {<}Vai{>} mostra il punto, le due correzioni accanto lo sistemano (chiedono conferma)."
+    Riga ws, r, "S", "Se la Home segnala incongruenze: {<}Verifica{>}. Nel foglio Verifica (si aggiorna ogni volta che lo apri): {<}Vai{>} mostra il punto, le due correzioni accanto lo sistemano (chiedono conferma)."
     Riga ws, r, "S", "Pulizia mensile: quando {e} il momento il file la propone all'apertura (S{i} = subito, No = domani); a mano: Alt+F8 > PulisciStorico."
     Riga ws, r, "S", "{<}Pratiche in scadenza{>} (Home, Azioni rapide): candidati con la pratica che scade presto e nessuna prova prenotata, con la prima data utile."
     Riga ws, r, "S", "Se all'apertura compare {<}SOLA LETTURA{>}, il file lo sta usando il collega indicato: puoi consultare, non modificare. Riapri quando lo ha chiuso."
     Riga ws, r, "S", "Copia di sicurezza in pi{u}: Alt+F8 > BackupOra. I backup giornalieri sono nella cartella Backup accanto al file (ultime 15 copie)."
     Riga ws, r, "S", "Correzione a mano di un foglio: Alt+F8 > SbloccaFogli, correggi, poi Alt+F8 > ProteggiFogliOra (o riapri il file)."
+
+    Riga ws, r, "H", "Aggiornamento delle macro"
+    Riga ws, r, "S", "All'apertura il file controlla se ci sono macro nuove e chiede se installarle (No = te lo richiede domani). A mano: Alt+F8 > AggiornaMacro."
+    Riga ws, r, "S", "Con S{i} si apre la finestra {<}Aggiornamento macro{>} con tutti i passaggi: prima viene fatta una copia del file nella cartella Backup. Alla fine chiudi quella finestra senza salvare, poi chiudi e riapri il file."
+    Riga ws, r, "S", "Serve l'opzione di Excel {<}Considera attendibile l'accesso al modello a oggetti dei progetti VBA{>} (File > Opzioni > Centro protezione > Impostazioni macro). Il controllo si spegne nel foglio Impostazioni."
 
     Riga ws, r, "H", "Regole"
     Riga ws, r, "S", "Marca operativa: prefisso in uso + 6 cifre. Pratica valida 6 mesi dalla registrazione, al massimo 2 prove."
@@ -117,9 +148,14 @@ Public Sub CreaFoglioIstruzioni()
         RiproteggiFoglio home
     End If
 
+    ws.Range(CELLA_VERSIONE).NumberFormat = "@"
+    ws.Range(CELLA_VERSIONE).Value = VERSIONE_MACRO
+    ws.Range(CELLA_VERSIONE).Font.Color = RGB(243, 245, 248)
     ws.Protect Password:="", DrawingObjects:=True, Contents:=True, Scenarios:=True
     NascondiSelezione ws                               ' bordo della cella selezionata fuori vista (modHome)
     Application.ScreenUpdating = True
+    Application.EnableEvents = eventi
+    If silenzioso Then Exit Sub
     ThisWorkbook.Save
     MsgBox "Foglio ""Istruzioni"" aggiornato." & IIf(home Is Nothing, "", vbLf & "Dalla Home si apre con la voce ""Istruzioni"" della barra laterale."), vbInformation, "Istruzioni"
 End Sub

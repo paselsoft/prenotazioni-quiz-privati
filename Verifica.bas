@@ -14,7 +14,7 @@ Option Explicit
 '   - cognomi nel Calendario senza prenotazione in elenco
 '   - prenotazioni in elenco che nel Calendario non ci sono
 '   - stesso candidato scritto in modo diverso nei due fogli
-' Richiede modGestionePrenotazioni (e modProtezione per sbloccare il foglio).
+' Richiede modGestionePrenotazioni, modProtezione, modSettimana (Bottone, VaiHome) e modHome (NascondiSelezione).
 ' ============================================================================
 
 Public Const FOGLIO_VERIFICA As String = "Verifica"
@@ -180,7 +180,7 @@ End Function
 
 ' ---------------------------------------------------------------- foglio Verifica
 Public Sub VerificaDati()
-    Dim ws As Worksheet, elenco As Collection, it As Variant, r As Long, attivo As Worksheet, eventi As Boolean
+    Dim ws As Worksheet, elenco As Collection, it As Variant, r As Long, eventi As Boolean, nuovo As Boolean
 
     eventi = Application.EnableEvents
     Application.EnableEvents = False                    ' niente seconda verifica dall'apertura del foglio
@@ -191,45 +191,104 @@ Public Sub VerificaDati()
     On Error GoTo Fine
     Application.ScreenUpdating = False
     If ws Is Nothing Then
-        Set attivo = ActiveSheet
         Set ws = ThisWorkbook.Worksheets.Add(After:=ThisWorkbook.Worksheets(ThisWorkbook.Worksheets.Count))
         ws.Name = FOGLIO_VERIFICA
-        ws.Columns("A").ColumnWidth = 3
-        ws.Columns("B").ColumnWidth = 20
-        ActiveWindow.DisplayGridlines = False
     End If
     SbloccaFoglio ws
-    ws.Columns("C").ColumnWidth = 80
+    ws.Activate
+    ActiveWindow.DisplayGridlines = False
+    ActiveWindow.DisplayHeadings = False
+
+    ' foglio in stile app (si ridisegna ogni volta: cosi' anche un foglio Verifica vecchio prende il nuovo aspetto)
+    ws.Cells.Hyperlinks.Delete
+    ws.Cells.Clear
+    ws.Cells.Font.Name = "Segoe UI"
+    ws.Cells.Font.Size = 10
+    ws.Cells.Interior.Color = RGB(243, 245, 248)
+    ws.Cells.VerticalAlignment = xlCenter
+    ws.Cells.RowHeight = 15
+    ws.Columns("A").ColumnWidth = 2
+    ws.Columns("B").ColumnWidth = 20
+    ws.Columns("C").ColumnWidth = 78
     ws.Columns("D").ColumnWidth = 7
     ws.Columns("E").ColumnWidth = 24
-    ws.Columns("F").ColumnWidth = 24
+    ws.Columns("F").ColumnWidth = 22
+    ws.Columns("G").ColumnWidth = 2
     ws.Columns("H:O").Hidden = True                     ' dati per le correzioni
 
-    ws.Range("A3:O" & ws.Rows.Count).Hyperlinks.Delete
-    ws.Range("A3:O" & ws.Rows.Count).Clear
-    With ws.Range("B1")
-        .Value = "VERIFICA CALENDARIO / ELENCO (sedute future)"
-        .Font.Bold = True: .Font.Size = 14: .Font.Color = RGB(31, 56, 100)
+    ' intestazione bianca con titolo e pulsanti
+    ws.Rows(1).RowHeight = 32
+    ws.Rows(2).RowHeight = 24
+    ws.Rows(3).RowHeight = 10
+    ws.Range("A1:G2").Interior.Color = RGB(255, 255, 255)
+    With ws.Range("A2:G2").Borders(xlEdgeBottom)
+        .LineStyle = xlContinuous
+        .Color = RGB(221, 227, 234)
     End With
-    ws.Range("B2").Value = "Controllata il " & Format$(Now, "dd/mm/yyyy") & " alle " & Format$(Now, "hh:mm") & "   -   " & _
-                           elenco.Count & IIf(elenco.Count = 1, " incongruenza", " incongruenze")
-    ws.Range("B2").Font.Italic = True
+    With ws.Range("C1")
+        .Value = "Verifica dati"
+        .Font.Size = 16
+        .Font.Bold = True
+        .Font.Color = RGB(22, 58, 92)
+        .VerticalAlignment = xlBottom
+    End With
+    With ws.Range("C2")
+        .Value = "Calendario ed elenco a confronto (sedute future)  -  controllata alle " & Format$(Now, "hh:mm") & "  -  " & _
+                 IIf(elenco.Count = 0, "nessuna incongruenza", elenco.Count & IIf(elenco.Count = 1, " incongruenza", " incongruenze"))
+        .Font.Color = RGB(91, 101, 115)
+    End With
+    PulsantiVerifica ws
 
     r = 4
     If elenco.Count = 0 Then
-        ws.Cells(r, 2).Value = "Nessuna incongruenza: Calendario ed elenco coincidono."
-        ws.Cells(r, 2).Font.Color = RGB(22, 101, 52)
+        ws.Rows(r).RowHeight = 44
+        With ws.Range(ws.Cells(r, 2), ws.Cells(r, 6))
+            .Interior.Color = RGB(220, 252, 231)
+            .BorderAround LineStyle:=xlContinuous, Weight:=xlThin, Color:=RGB(187, 230, 200)
+        End With
+        With ws.Cells(r, 3)
+            .Value = ChrW(10003) & "  Nessuna incongruenza: Calendario ed elenco coincidono."
+            .Font.Size = 11
+            .Font.Bold = True
+            .Font.Color = RGB(20, 83, 45)
+        End With
     Else
+        ' intestazione della tabella
+        ws.Rows(r).RowHeight = 26
         ws.Range("B4:F4").Value = Array("Tipo", "Descrizione", "", "Correzione", "")
-        ws.Range("B4:F4").Font.Bold = True
-        ws.Range("B4:F4").Interior.Color = RGB(226, 239, 218)
+        With ws.Range("B4:F4")
+            .Interior.Color = RGB(255, 255, 255)
+            .Font.Size = 9
+            .Font.Bold = True
+            .Font.Color = RGB(91, 101, 115)
+            .Borders(xlEdgeBottom).LineStyle = xlContinuous
+            .Borders(xlEdgeBottom).Color = RGB(221, 227, 234)
+        End With
+        ws.Range("B4").IndentLevel = 1
         r = 5
         For Each it In elenco
-            ws.Cells(r, 2).Value = it(0)
+            ws.Rows(r).RowHeight = 34
+            With ws.Range(ws.Cells(r, 2), ws.Cells(r, 6))
+                .Interior.Color = RGB(255, 255, 255)
+                .Borders(xlEdgeBottom).LineStyle = xlContinuous
+                .Borders(xlEdgeBottom).Color = RGB(237, 240, 244)
+            End With
+            With ws.Cells(r, 2)
+                .Value = it(0)
+                .IndentLevel = 1
+                .Font.Bold = True
+                .Font.Size = 9.5
+                Select Case it(0)
+                    Case "Nome diverso": .Font.Color = RGB(109, 40, 217)
+                    Case "Non nel Calendario": .Font.Color = RGB(185, 28, 28)
+                    Case Else: .Font.Color = RGB(154, 52, 18)
+                End Select
+            End With
             ws.Cells(r, 3).Value = it(1)
             ws.Cells(r, 3).WrapText = True
-            ws.Hyperlinks.Add Anchor:=ws.Cells(r, 4), Address:="", SubAddress:="'" & it(2) & "'!" & it(3), TextToDisplay:="Vai"
-            ws.Cells(r, 2).Font.Color = RGB(154, 52, 18)
+            ws.Cells(r, 3).Font.Color = RGB(31, 41, 55)
+            ws.Hyperlinks.Add Anchor:=ws.Cells(r, 4), Address:="", SubAddress:="'" & it(2) & "'!" & it(3), TextToDisplay:="Vai  >"
+            StileVerifica ws.Cells(r, 4), RGB(31, 78, 121)
             Select Case it(0)
                 Case "Nome diverso"
                     Correzione ws, r, 5, "Correggi il Calendario", "CAL_NOME_EL"
@@ -250,22 +309,54 @@ Public Sub VerificaDati()
             ws.Cells(r, 13).Value = it(7)
             ws.Cells(r, 14).Value = it(8)
             ws.Cells(r, 15).Value = it(9)
-            ws.Range(ws.Cells(r, 2), ws.Cells(r, 6)).VerticalAlignment = xlTop
             r = r + 1
         Next it
-        ws.Cells(r + 1, 2).Value = "Per correggere: un clic su una delle due correzioni (prima di cambiare qualcosa chiede conferma). Dopo ogni correzione la verifica si ripete da sola."
-        ws.Cells(r + 1, 2).Font.Italic = True
-        ws.Cells(r + 2, 2).Value = "Nome diverso: ""Correggi il Calendario"" scrive il nome dell'elenco nel Calendario, ""Correggi l'elenco"" il contrario. Senza prenotazione: ""Completa la prenotazione"" apre la finestra con quel posto. Non nel Calendario: ""Metti nel Calendario"" usa il primo posto libero del turno."
-        ws.Cells(r + 2, 2).Font.Italic = True
+        ' margine in basso e bordo della scheda
+        ws.Rows(r).RowHeight = 10
+        ws.Range(ws.Cells(r, 2), ws.Cells(r, 6)).Interior.Color = RGB(255, 255, 255)
+        ws.Range(ws.Cells(4, 2), ws.Cells(r, 6)).BorderAround LineStyle:=xlContinuous, Weight:=xlThin, Color:=RGB(221, 227, 234)
+
+        ' spiegazione
+        r = r + 2
+        NotaVerifica ws, r, "Per correggere: un clic su una delle due correzioni (prima di cambiare qualcosa chiede conferma). Dopo ogni correzione la verifica si ripete da sola, e anche ogni volta che apri questo foglio."
+        NotaVerifica ws, r + 1, "Nome diverso: ""Correggi il Calendario"" scrive il nome dell'elenco nel Calendario, ""Correggi l'elenco"" il contrario.   Senza prenotazione: ""Completa la prenotazione"" apre la finestra con quel posto, ""Libera il posto"" toglie il cognome dal Calendario."
+        NotaVerifica ws, r + 2, "Non nel Calendario: ""Metti nel Calendario"" usa il primo posto libero del turno, ""Annulla la prenotazione"" la toglie dall'elenco.   ""Vai"" mostra il punto nel Calendario o nell'elenco."
     End If
     RiproteggiFoglio ws
-    ws.Activate
-    ws.Range("A1").Select
+    NascondiSelezione ws
     Err.Clear
 Fine:
     If Err.Number <> 0 Then MsgBox "Errore nella verifica: " & Err.Description, vbExclamation, "Verifica"
     Application.ScreenUpdating = True
     Application.EnableEvents = eventi
+End Sub
+
+' Pulsanti in alto: "< Home" a sinistra, "Verifica di nuovo" a destra (ricreati ogni volta)
+Private Sub PulsantiVerifica(ws As Worksheet)
+    Dim i As Long, dx As Single
+    For i = ws.Shapes.Count To 1 Step -1
+        If Left$(ws.Shapes(i).Name, 3) = "ver" Then ws.Shapes(i).Delete
+    Next i
+    dx = ws.Range("F1").Left + ws.Columns("F").Width
+    Bottone ws, "verHome", ws.Range("B1").Left + 2, 14, 64, 30, "< Home", "VaiHome", False
+    Bottone ws, "verRifai", dx - 130, 14, 130, 30, "Verifica di nuovo", "VerificaDati", True
+End Sub
+
+Private Sub StileVerifica(cella As Range, ByVal colore As Long)
+    cella.Font.Name = "Segoe UI"
+    cella.Font.Size = 9.5
+    cella.Font.Bold = True
+    cella.Font.Underline = xlUnderlineStyleNone
+    cella.Font.Color = colore
+    cella.HorizontalAlignment = xlCenter
+    cella.VerticalAlignment = xlCenter
+End Sub
+
+Private Sub NotaVerifica(ws As Worksheet, ByVal r As Long, ByVal testo As String)
+    ws.Cells(r, 2).Value = testo
+    ws.Cells(r, 2).Font.Size = 9
+    ws.Cells(r, 2).Font.Color = RGB(91, 101, 115)
+    ws.Rows(r).RowHeight = 18
 End Sub
 
 ' Dopo un link "Vai" del foglio Verifica: mostra la seduta dalla colonna A, lasciando selezionata la cella
@@ -290,9 +381,7 @@ End Sub
 ' Link "correzione" nella colonna col: porta alla cella stessa (il resto lo fa DopoClicVerifica); il codice dell'azione va nelle colonne nascoste H/I
 Private Sub Correzione(ws As Worksheet, ByVal r As Long, ByVal col As Long, ByVal testo As String, ByVal azione As String)
     ws.Hyperlinks.Add Anchor:=ws.Cells(r, col), Address:="", SubAddress:="'" & FOGLIO_VERIFICA & "'!" & ws.Cells(r, col).Address(False, False), TextToDisplay:=testo
-    ws.Cells(r, col).Font.Bold = True
-    ws.Cells(r, col).Font.Underline = xlUnderlineStyleNone
-    ws.Cells(r, col).Font.Color = IIf(azione = "ANNULLA" Or azione = "LIBERA", RGB(185, 28, 28), RGB(31, 78, 121))
+    StileVerifica ws.Cells(r, col), IIf(azione = "ANNULLA" Or azione = "LIBERA", RGB(185, 28, 28), RGB(31, 78, 121))
     ws.Cells(r, IIf(col = 5, 8, 9)).Value = azione
 End Sub
 
