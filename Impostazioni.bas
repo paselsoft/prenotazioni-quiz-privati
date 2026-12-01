@@ -32,6 +32,7 @@ Public Const IMP_AGGIORNAMENTI As String = "Controlla aggiornamenti all'apertura
 Public Const IMP_FOGLI_TECNICI As String = "Nascondi le linguette dei fogli tecnici"
 Public Const IMP_EMAIL_MODO As String = "Email seduta: apri con"
 Public Const IMP_EMAIL_WEB As String = "Email seduta: indirizzo di Outlook sul web"
+Public Const IMP_EMAIL_BROWSER As String = "Email seduta: browser per Outlook sul web"
 Public Const IMP_EMAIL_TESTO As String = "Email seduta: testo"
 
 Private Const EMAIL_OGGETTO_PREDEFINITO As String = "Convocazione esame di teoria - [DATA]"
@@ -104,8 +105,10 @@ Public Sub CreaFoglioImpostazioni()
         "SI = Registro pulizie, Registro operazioni, Impostazioni e Verifica non hanno la linguetta in basso: si aprono dalla Home. Alt+F8 > MostraFogliTecnici le rimostra fino alla chiusura.")
     aggiunti = aggiunti + AggiungiParametro(ws, IMP_EMAIL_MODO, "WEB", "EMAILMODO", _
         "Pulsante ""Apri email"" della finestra Email: WEB = Outlook sul web nel browser, OUTLOOK = Outlook installato sul PC (classico), PREDEFINITO = programma di posta predefinito di Windows.")
-    aggiunti = aggiunti + AggiungiParametro(ws, IMP_EMAIL_WEB, "https://outlook.office.com", "", _
-        "Indirizzo della posta sul web usato con WEB (di solito https://outlook.office.com oppure https://outlook.office365.com).")
+    aggiunti = aggiunti + AggiungiParametro(ws, IMP_EMAIL_WEB, "https://outlook.cloud.microsoft", "", _
+        "Indirizzo della posta sul web usato con WEB: solo l'inizio (es. https://outlook.cloud.microsoft), senza /mail/...")
+    aggiunti = aggiunti + AggiungiParametro(ws, IMP_EMAIL_BROWSER, "EDGE", "BROWSER", _
+        "Browser in cui aprire Outlook sul web: EDGE o CHROME (anche se il predefinito e' un altro), PREDEFINITO = il browser predefinito di Windows.")
 
     RiproteggiFoglio ws
     ThisWorkbook.Save
@@ -159,6 +162,8 @@ Private Function AggiungiParametro(ws As Worksheet, ByVal nome As String, ByVal 
             Case "posti"
                 .Validation.Add Type:=xlValidateWholeNumber, AlertStyle:=xlValidAlertStop, Operator:=xlBetween, Formula1:="1", Formula2:="4"
                 .Validation.ErrorMessage = "Inserisci un numero da 1 a 4."
+            Case "BROWSER"
+                .Validation.Add Type:=xlValidateList, AlertStyle:=xlValidAlertStop, Formula1:="EDGE,CHROME,PREDEFINITO"
             Case "EMAILMODO"
                 .Validation.Add Type:=xlValidateList, AlertStyle:=xlValidAlertStop, Formula1:="WEB,OUTLOOK,PREDEFINITO"
             Case "SINO"
