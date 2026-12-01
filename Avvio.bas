@@ -10,6 +10,7 @@ Option Explicit
 '                         la usano le macro che modificano i dati
 '   ChiHaIlFile        -> nome del collega che ha il file aperto ("" se non si sa)
 '   PuliziaDovuta      -> True se la pulizia mensile e' da fare
+' Alla fine, se c'e' il modulo modAggiornamento, controlla gli aggiornamenti delle macro.
 ' Richiede modImpostazioni e modPuliziaStorico.
 ' ============================================================================
 
@@ -23,7 +24,17 @@ Public Sub ControlliAvvio()
         Exit Sub                                ' in sola lettura non si propone la pulizia
     End If
     ProponiPulizia
+    ' aggiornamenti delle macro: lanciati a parte, cosi' questo modulo non e' in uso mentre viene aggiornato
+    If ModuloPresente("modAggiornamento") Then Application.OnTime Now + TimeSerial(0, 0, 2), "ControllaAggiornamenti"
 End Sub
+
+' True se nel file c'e' il modulo indicato (False anche se Excel non consente di leggere i moduli)
+Private Function ModuloPresente(ByVal nome As String) As Boolean
+    Dim c As Object
+    On Error Resume Next
+    Set c = ThisWorkbook.VBProject.VBComponents(nome)
+    ModuloPresente = Not c Is Nothing
+End Function
 
 ' ---------------------------------------------------------------- sola lettura
 Public Sub AvvisoSolaLettura()

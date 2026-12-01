@@ -96,6 +96,10 @@ Questa parte descrive **com'è il file adesso** e come si usa. Gli interventi 1�
 | 42 | **Giorni di chiusura locali**: nelle Impostazioni (es. `01/12`, patrono S. Ansano) le sedute non vengono proposte; aprendo a mano una seduta in quel giorno compare un avviso "(indicato nelle Impostazioni)" | ✅ Verificato | `Sedute.bas`, `Impostazioni.bas` |
 | 43 | **Modalità app**: all'apertura il file nasconde barra multifunzione e barra della formula (più spazio sul monitor 1600×900); tornano visibili passando a un altro file o chiudendo; Ctrl+Maiusc+B le mostra o le nasconde; si spegne nelle Impostazioni; all'apertura non si vede più il riquadro della cella selezionata | ✅ Verificato | `ModalitaApp.bas`, `Impostazioni.bas`, `QuestaCartellaDiLavoro_codice.txt`, `Avvio.bas` |
 | 44 | **Dettaglio delle sedute aperte**: sotto la tabella del foglio *Sedute aperte* compare, per ogni seduta con posti liberi, la stessa scheda del foglio *Settimana* (cognomi per turno e postazione, posti liberi per turno); clic su "libero" = prenota quel posto, clic su un cognome = la prenotazione nel Calendario | ✅ Verificato | `SeduteAperte.bas` |
+| 45 | **Verifica sempre aggiornata**: il foglio *Verifica* ripete il controllo ogni volta che lo apri (prima restava la foto del momento in cui era stato creato) | 🔄 Da installare | `Verifica.bas`, `QuestaCartellaDiLavoro_codice.txt` |
+| 46 | **Avviso posti in esaurimento**: se i posti liberi di tutte le sedute aperte scendono sotto la soglia delle Impostazioni (predefinita 10), la Home avvisa in rosso di aprire nuove sedute | 🔄 Da installare | `Home.bas`, `Impostazioni.bas` |
+| 47 | **Cognomi solo nel Calendario trovati da Cerca**: la ricerca mostra anche i cognomi delle sedute future scritti nel Calendario senza prenotazione in elenco, con nome "(solo nel Calendario)"; Sposta / Modifica / Mostra nell'elenco propongono di completare la prenotazione, Annulla libera il posto (con conferma e registro) | 🔄 Da installare | `GestionePrenotazioni.bas`, `frmRicerca_codice.txt` |
+| 48 | **Aggiornamento automatico delle macro da GitHub**: all'apertura (o con Alt+F8 › `AggiornaMacro`) il file controlla se c'è una versione nuova, chiede conferma, fa un backup e aggiorna moduli, finestre e *Questa_cartella_di_lavoro*; si spegne nelle Impostazioni | 🔄 Da provare | `Aggiornamento.bas`, `AGGIORNAMENTO.txt`, `Avvio.bas`, `Impostazioni.bas` |
 | — | Stampa dell'elenco convocati per seduta | ❌ Non serve: in sala ci sono anche i candidati delle autoscuole, gestiti altrove | — |
 
 "Verificato" = controllato da me sul file Excel che mi hai rimandato dopo l'intervento. Gli altri punti li hai provati tu in Excel.
@@ -338,20 +342,33 @@ Durante il lavoro ho trovato alcuni errori miei nella Parte B. Sono stati corret
 | 9 | Pulizia mensile proposta all'apertura | ✅ Verificato (intervento 39) |
 | 10 | Avviso se il file è aperto da un collega | 🔄 Da provare con due PC (intervento 40) |
 
+**Piano di miglioramenti del 01/12/2026**. Le voci M1 (foglio firme), M2 (esito dopo la seduta), M4 (lista d'attesa), B1 (statistiche) e B2 (PDF allegato all'email) sono state **tolte su richiesta**. Gli interventi più grossi andranno valutati direttamente nella versione Access.
+
+| N. | Miglioramento | Priorità | Stato |
+|---|---|---|---|
+| A1 | Cognomi presenti solo nel Calendario: la ricerca li trova e propone "Completa la prenotazione" | Alta | 🔄 Da installare (intervento 47) |
+| A2 | Foglio Verifica aggiornato da solo ogni volta che lo apri | Alta | 🔄 Da installare (intervento 45) |
+| A3 | Avviso "posti in esaurimento" sulla Home, con soglia nelle Impostazioni | Alta | 🔄 Da installare (intervento 46) |
+| M3 | Ricerca anche per telefono o marca operativa | Media | ✅ Già presente: *Cerca* trova per cognome, nome, marca e telefono (almeno 4 cifre) |
+
 ## A.9 Reinstallare o ripristinare le macro
 
 Conserva i file `.bas` e `.txt` insieme al report.
 
 | File | Uso |
 |---|---|
-| `GestionePrenotazioni.bas`, `ArchiviaPrenotazione.bas`, `Impostazioni.bas`, `PulisciStorico18Mesi.bas`, `EmailSeduta.bas`, `Home.bas`, `ModificaPrenotazione.bas`, `Backup.bas`, `Verifica.bas`, `Protezione.bas`, `PrimaData.bas`, `Istruzioni.bas`, `Versione.bas`, `Settimana.bas`, `SeduteAperte.bas`, `Sedute.bas`, `Scadenze.bas`, `Avvio.bas` | Moduli attivi: *File › Importa file…* nell'editor VBA |
+| `GestionePrenotazioni.bas`, `ArchiviaPrenotazione.bas`, `Impostazioni.bas`, `PulisciStorico18Mesi.bas`, `EmailSeduta.bas`, `Home.bas`, `ModificaPrenotazione.bas`, `Backup.bas`, `Verifica.bas`, `Protezione.bas`, `PrimaData.bas`, `Istruzioni.bas`, `Versione.bas`, `Settimana.bas`, `SeduteAperte.bas`, `Sedute.bas`, `Scadenze.bas`, `Avvio.bas`, `ModalitaApp.bas`, `Aggiornamento.bas` | Moduli attivi: *File › Importa file…* nell'editor VBA |
 | `frmPrenotazione_codice.txt`, `frmRicerca_codice.txt`, `frmEmail_codice.txt`, `frmModifica_codice.txt` | Codice delle quattro finestre: *Inserisci › UserForm*, nome `frmPrenotazione` / `frmRicerca` / `frmEmail` / `frmModifica`, incollare il codice (meglio copiandolo dal Blocco note di Windows) |
 | `CorreggiDateGennaio2027.bas`, `ConvertiTelefoniInTesto.bas`, `RimuoviAutoscuole.bas`, `RiorganizzaPostazioni.bas`, `NascondiMaschera.bas`, `UnisciIntestazioni.bas` | Interventi una tantum già eseguiti: non vanno rilanciati |
 | `PrenotaCandidato.bas` | Vecchio pulsante, non più usato |
+| `ProvaAggiornamento.bas` | Prova dei requisiti dell'aggiornamento automatico (solo controlli) |
+| `AGGIORNAMENTO.txt` | Elenco letto dall'aggiornamento automatico: versione pubblicata e file da installare |
 
 `QuestaCartellaDiLavoro_codice.txt` va incollato in *Questa_cartella_di_lavoro* (apertura su Home, aggiornamento della Home, link "Apri" della Home, "Vai" della Verifica e posti dei fogli Settimana e Sedute aperte).
 
 Dopo ogni modifica al codice: aggiornare `VERSIONE_MACRO` in `Versione.bas` e *Debug › Compila VBAProject*. L'errore "Sub o Function non definita" quasi sempre significa che manca un modulo (o che il codice di una finestra è stato incollato al posto di un modulo).
+
+**Aggiornamento automatico (intervento 48).** Con `Aggiornamento.bas` installato, all'apertura il file legge `AGGIORNAMENTO.txt` su GitHub (repository pubblico, branch di lavoro); se la versione è diversa da quella installata chiede se aggiornare, scarica e controlla tutti i file, fa una copia `..._PRIMA_AGGIORNAMENTO_...` nella cartella dei backup e sostituisce il codice di moduli, finestre e *Questa_cartella_di_lavoro*. A mano: Alt+F8 › `AggiornaMacro`. Requisito: *Considera attendibile l'accesso al modello a oggetti dei progetti VBA*. `Aggiornamento.bas` non aggiorna se stesso. **Pubblicare una versione** = cambiare `versione=` in `AGGIORNAMENTO.txt` (uguale a `VERSIONE_MACRO`) e fare push: va fatto solo dopo aver provato le modifiche.
 
 ## A.10 Diario delle modifiche
 

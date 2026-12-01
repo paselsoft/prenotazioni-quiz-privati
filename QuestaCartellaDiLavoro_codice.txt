@@ -3,7 +3,7 @@ Option Explicit
 ' Da incollare in "Questa_cartella_di_lavoro" (editor VBA, cartella Microsoft Excel Oggetti).
 ' All'apertura: backup del giorno, protezione dei fogli, poi il file si apre sul foglio Home aggiornato
 ' e controlla sola lettura (file aperto da un collega) e pulizia mensile;
-' la Home e i fogli Settimana, Sedute aperte e Scadenze si aggiornano ogni volta che ci si torna.
+' la Home e i fogli Settimana, Sedute aperte, Scadenze e Verifica si aggiornano ogni volta che ci si torna.
 ' Modalita' app: barra multifunzione e barra della formula nascoste in questo file, visibili negli altri.
 
 Private Sub Workbook_Open()
@@ -36,6 +36,7 @@ Private Sub Workbook_SheetActivate(ByVal Sh As Object)
     If Sh.Name = "Settimana" Then AggiornaSettimana
     If Sh.Name = "Sedute aperte" Then MostraSeduteAperte
     If Sh.Name = "Scadenze" Then MostraScadenze
+    If Sh.Name = "Verifica" Then VerificaDati
 End Sub
 
 ' Link della Home ("Apri"), del foglio Verifica ("Vai" e correzioni), del foglio Settimana (posti) e del foglio Sedute aperte (turni, Settimana) e del foglio Scadenze (Prenota)

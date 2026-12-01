@@ -4,6 +4,9 @@ Option Explicit
 ' frmRicerca - ricerca, spostamento e annullamento delle prenotazioni (aspetto "app")
 ' I controlli vengono creati da questo codice all'apertura: la UserForm
 ' va lasciata vuota. Richiede il modulo modGestionePrenotazioni.
+' Trova anche i cognomi delle sedute future scritti solo nel Calendario
+' (nome "(solo nel Calendario)"): per questi propone di completare la
+' prenotazione oppure di liberare il posto.
 ' ============================================================================
 
 Private WithEvents txtCerca As MSForms.TextBox
@@ -177,13 +180,17 @@ End Sub
 
 ' ----------------------------------------------------------- elenco risultati
 Private Sub Aggiorna()
-    Dim ris As Variant, n As Long
+    Dim ris As Variant, n As Long, i As Long, solo As Long
     lstRisultati.Clear
     ris = CercaPrenotazioni(txtCerca.Text, CBool(chkPassate.Value))
     If IsArray(ris) Then
         lstRisultati.List = ris
         n = UBound(ris, 1) + 1
-        lblInfo.Caption = n & IIf(n = 1, " prenotazione", " prenotazioni") & IIf(n >= GP_MAX_RISULTATI, " (mostrate le prime " & GP_MAX_RISULTATI & ": restringi la ricerca)", "")
+        For i = 0 To n - 1
+            If CLng(ris(i, 0)) < 0 Then solo = solo + 1
+        Next i
+        lblInfo.Caption = n & IIf(n = 1, " prenotazione", " prenotazioni") & IIf(n >= GP_MAX_RISULTATI, " (mostrate le prime " & GP_MAX_RISULTATI & ": restringi la ricerca)", "") & _
+                          IIf(solo > 0, "  -  " & solo & " solo nel Calendario, da completare", "")
     Else
         lblInfo.Caption = "Nessuna prenotazione trovata."
     End If
@@ -201,6 +208,27 @@ Private Function Selezionata(ByRef riga As Long, ByRef cognome As String, ByRef 
     d = CDate(CLng(lstRisultati.List(i, 7)))
     ora = CDbl(lstRisultati.List(i, 8))
     Selezionata = True
+End Function
+
+' Risultato "solo nel Calendario" (riga negativa): spiega e propone di completare la prenotazione.
+' Restituisce True se la riga era di questo tipo (l'azione normale non va fatta).
+Private Function SoloCalendario(ByVal riga As Long, ByVal cognome As String, ByVal d As Date, ByVal ora As Double, ByVal cosa As String) As Boolean
+    Dim cella As Range
+    If riga >= 0 Then Exit Function
+    SoloCalendario = True
+    Set cella = CellaSoloCalendario(riga, cognome)
+    If cella Is Nothing Then
+        MsgBox "Il Calendario e' cambiato: aggiorno l'elenco.", vbInformation, "Prenotazioni"
+        Aggiorna
+        Exit Function
+    End If
+    If MsgBox(cognome & " e' nel Calendario (" & Format$(d, "dddd dd/mm/yyyy") & " ore " & Format$(ora, "hh:mm") & ")" & vbLf & _
+              "ma non ha una prenotazione nell'Elenco Candidati, quindi non si puo' " & cosa & "." & vbLf & vbLf & _
+              "Vuoi completare la prenotazione adesso?" & vbLf & _
+              "(si apre la finestra della prenotazione con quel posto gia' scelto)", vbQuestion + vbYesNo, "Solo nel Calendario") = vbNo Then Exit Function
+    MostraCella cella, 4                      ' il posto da completare, selezionato
+    Unload Me
+    ApriPrenotazione                          ' parte con quel posto e quel cognome
 End Function
 
 ' Porta alla cella mostrando il foglio dalla colonna A, con qualche riga sopra; la cella resta selezionata
@@ -232,6 +260,7 @@ End Sub
 Private Sub btnSposta_Click()
     Dim riga As Long, cognome As String, d As Date, ora As Double
     If Not Selezionata(riga, cognome, d, ora) Then Exit Sub
+    If SoloCalendario(riga, cognome, d, ora, "spostarla") Then Exit Sub
     If cboSeduta.ListIndex < 0 Or cboTurno.ListIndex < 0 Then
         MsgBox "Scegli la nuova seduta e il turno.", vbInformation, "Sposta prenotazione"
         Exit Sub
@@ -246,6 +275,7 @@ End Sub
 Private Sub btnModifica_Click()
     Dim riga As Long, cognome As String, d As Date, ora As Double
     If Not Selezionata(riga, cognome, d, ora) Then Exit Sub
+    If SoloCalendario(riga, cognome, d, ora, "modificarne i dati") Then Exit Sub
     ApriModifica riga, cognome, d, ora
     If gModSalvata Then Aggiorna
 End Sub
@@ -253,6 +283,20 @@ End Sub
 Private Sub btnAnnullaPren_Click()
     Dim riga As Long, cognome As String, d As Date, ora As Double
     If Not Selezionata(riga, cognome, d, ora) Then Exit Sub
+    If riga < 0 Then
+        ' solo nel Calendario: "annullare" = liberare il posto
+        Dim cella As Range
+        Set cella = CellaSoloCalendario(riga, cognome)
+        If cella Is Nothing Then
+            MsgBox "Il Calendario e' cambiato: aggiorno l'elenco.", vbInformation, "Prenotazioni"
+            Aggiorna
+        ElseIf LiberaPostoCalendario(cella) Then
+            Aggiorna
+            RiempiSedute cboSeduta, mDate
+            cboTurno.Clear
+        End If
+        Exit Sub
+    End If
     If AnnullaPrenotazione(riga, cognome, d, ora) Then
         Aggiorna
         RiempiSedute cboSeduta, mDate
@@ -263,7 +307,7 @@ End Sub
 Private Sub btnCalendario_Click()
     Dim riga As Long, cognome As String, d As Date, ora As Double, cella As Range
     If Not Selezionata(riga, cognome, d, ora) Then Exit Sub
-    Set cella = TrovaCellaCalendario(cognome, d, ora)
+    If riga < 0 Then Set cella = CellaSoloCalendario(riga, cognome) Else Set cella = TrovaCellaCalendario(cognome, d, ora)
     If cella Is Nothing Then
         MsgBox "Nel Calendario non trovo " & cognome & " il " & Format$(d, "dd/mm/yyyy") & " alle " & Format$(ora, "hh:mm") & ".", vbExclamation, "Prenotazioni"
         Exit Sub
@@ -279,6 +323,7 @@ End Sub
 Private Sub btnElenco_Click()
     Dim riga As Long, cognome As String, d As Date, ora As Double, ws As Worksheet
     If Not Selezionata(riga, cognome, d, ora) Then Exit Sub
+    If SoloCalendario(riga, cognome, d, ora, "mostrarla nell'elenco") Then Exit Sub
     Set ws = ThisWorkbook.Worksheets(GP_FOGLIO_EL)
     If ws.FilterMode Then ws.ShowAllData
     MostraCella ws.Cells(riga, 3), 3

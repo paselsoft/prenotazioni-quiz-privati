@@ -387,6 +387,11 @@ Public Sub AggiornaHome()
     ElseIf ultima < Date + 21 Then
         avvisi = "Il Calendario arriva solo fino al " & Format$(ultima, "dd/mm/yyyy") & ": apri le prossime sedute." & vbLf & avvisi
     End If
+    If prima > 0 And totLiberi < SogliaPostiLiberi() Then
+        ' posti in esaurimento (soglia nelle Impostazioni): in rosso, subito dopo i promemoria email
+        urgenti = urgenti & "!" & IIf(totLiberi = 0, "Nessun posto libero", IIf(totLiberi = 1, "Resta 1 solo posto libero", "Restano solo " & totLiberi & " posti liberi")) & _
+                  " in tutte le sedute aperte: apri nuove sedute con ""Nuove sedute""." & vbLf
+    End If
     avvisi = avvisi & AvvisoPulizia()
     incongr = NumeroIncongruenze()
     If incongr > 0 Then avvisi = avvisi & incongr & IIf(incongr = 1, " incongruenza", " incongruenze") & " tra Calendario ed elenco: premi ""Verifica""." & vbLf

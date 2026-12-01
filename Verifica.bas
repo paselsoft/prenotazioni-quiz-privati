@@ -5,6 +5,7 @@ Option Explicit
 ' VERIFICA DI COERENZA tra Calendario ed Elenco Candidati (sedute future)
 '   VerificaDati        -> pulsante "Verifica dati" della Home: scrive l'elenco
 '                          delle incongruenze nel foglio "Verifica", con i link
+'                          (si ripete da sola ogni volta che si apre il foglio)
 '   NumeroIncongruenze  -> usato dalla Home per l'avviso
 '   DopoClicVerifica    -> dopo un link del foglio Verifica: "Vai" o una correzione
 '                          (Questa_cartella_di_lavoro)
@@ -179,12 +180,15 @@ End Function
 
 ' ---------------------------------------------------------------- foglio Verifica
 Public Sub VerificaDati()
-    Dim ws As Worksheet, elenco As Collection, it As Variant, r As Long, attivo As Worksheet
+    Dim ws As Worksheet, elenco As Collection, it As Variant, r As Long, attivo As Worksheet, eventi As Boolean
 
+    eventi = Application.EnableEvents
+    Application.EnableEvents = False                    ' niente seconda verifica dall'apertura del foglio
+    On Error GoTo Fine
     Set elenco = Incongruenze()
     On Error Resume Next
     Set ws = ThisWorkbook.Worksheets(FOGLIO_VERIFICA)
-    On Error GoTo 0
+    On Error GoTo Fine
     Application.ScreenUpdating = False
     If ws Is Nothing Then
         Set attivo = ActiveSheet
@@ -257,7 +261,11 @@ Public Sub VerificaDati()
     RiproteggiFoglio ws
     ws.Activate
     ws.Range("A1").Select
+    Err.Clear
+Fine:
+    If Err.Number <> 0 Then MsgBox "Errore nella verifica: " & Err.Description, vbExclamation, "Verifica"
     Application.ScreenUpdating = True
+    Application.EnableEvents = eventi
 End Sub
 
 ' Dopo un link "Vai" del foglio Verifica: mostra la seduta dalla colonna A, lasciando selezionata la cella

@@ -549,10 +549,13 @@ End Function
 
 ' Prenotazioni che contengono il testo in cognome/nome/marca, o le cifre nel telefono.
 ' Testo vuoto = tutte. Colonne: riga, data, ora, cognome, nome, telefono, marca, data (numero), ora (numero), registrazione pratica.
+' In fondo anche i cognomi delle sedute future che sono SOLO nel Calendario (senza prenotazione in elenco):
+' per questi la "riga" e' negativa = -(riga Calendario * 10 + postazione), vedi CellaSoloCalendario.
 Public Function CercaPrenotazioni(ByVal testo As String, ByVal includiPassate As Boolean) As Variant
     Dim v As Variant, vOra As Variant, ult As Long, i As Long, n As Long, k As Long, j As Long
     Dim T As String, cifre As String, ok As Boolean, cognome As String, nome As String
     Dim chiavi() As Double, righe() As Long, tmpD As Double, tmpL As Long, out() As Variant, spostare As Boolean
+    Dim vD As Variant, vF As Variant, vP As Variant, ultC As Long, inElenco As Object, chiave As String, ora As Double
 
     T = UCase$(Application.WorksheetFunction.Trim(testo))
     cifre = SoloCifreGP(T)
@@ -579,6 +582,42 @@ Public Function CercaPrenotazioni(ByVal testo As String, ByVal includiPassate As
             End If
         End If
     Next i
+
+    ' cognomi solo nel Calendario (sedute future): non hanno nome, telefono ne' marca
+    If n < GP_MAX_RISULTATI And (Len(T) = 0 Or Len(cifre) = 0) Then
+        Set inElenco = CreateObject("Scripting.Dictionary")
+        For i = 2 To ult
+            If VarType(v(i, 7)) = vbDate Then
+                If Int(CDbl(v(i, 7))) >= CLng(Date) Then
+                    chiave = TestoPulito(v(i, 3)) & "|" & CLng(Int(CDbl(v(i, 7)))) & "|" & CLng(OraDi(vOra(i, 1)) * 1440)
+                    inElenco(chiave) = inElenco(chiave) + 1
+                End If
+            End If
+        Next i
+        LeggiCalendario vD, vF, vP, ultC
+        For i = 7 To ultC
+            If TurnoValido(vD, vF, i) Then
+                If Int(CDbl(vD(i, 1))) >= CLng(Date) Then
+                    ora = OraDi(vF(i, 1))
+                    For j = 1 To GP_COL_PMAX - GP_COL_P1 + 1
+                        cognome = TestoPulito(vP(i, j))
+                        If Len(cognome) > 0 Then
+                            chiave = cognome & "|" & CLng(Int(CDbl(vD(i, 1)))) & "|" & CLng(ora * 1440)
+                            If inElenco(chiave) > 0 Then
+                                inElenco(chiave) = inElenco(chiave) - 1      ' ha la sua prenotazione in elenco
+                            ElseIf Len(T) = 0 Or InStr(cognome, T) > 0 Then
+                                n = n + 1
+                                righe(n) = -(i * 10 + j)
+                                chiavi(n) = Int(CDbl(vD(i, 1))) + ora
+                                If n = GP_MAX_RISULTATI Then Exit For
+                            End If
+                        End If
+                    Next j
+                    If n = GP_MAX_RISULTATI Then Exit For
+                End If
+            End If
+        Next i
+    End If
     If n = 0 Then Exit Function
 
     ' ordinamento: solo future = dalla piu' vicina; con le passate = dalla piu' recente
@@ -596,6 +635,20 @@ Public Function CercaPrenotazioni(ByVal testo As String, ByVal includiPassate As
     ReDim out(0 To n - 1, 0 To 9)
     For k = 1 To n
         i = righe(k)
+        If i < 0 Then
+            ' solo nel Calendario
+            out(k - 1, 0) = i
+            out(k - 1, 1) = Format$(Int(chiavi(k)), "dd/mm/yyyy")
+            out(k - 1, 2) = Format$(chiavi(k) - Int(chiavi(k)), "hh:mm")
+            out(k - 1, 3) = TestoPulito(vP((-i) \ 10, (-i) Mod 10))
+            out(k - 1, 4) = "(solo nel Calendario)"
+            out(k - 1, 5) = ""
+            out(k - 1, 6) = ""
+            out(k - 1, 7) = CStr(Int(chiavi(k)))
+            out(k - 1, 8) = CStr(chiavi(k) - Int(chiavi(k)))
+            out(k - 1, 9) = "da completare"
+            GoTo Prossima
+        End If
         out(k - 1, 0) = i
         out(k - 1, 1) = Format$(v(i, 7), "dd/mm/yyyy")
         out(k - 1, 2) = Format$(OraDi(vOra(i, 1)), "hh:mm")
@@ -606,8 +659,40 @@ Public Function CercaPrenotazioni(ByVal testo As String, ByVal includiPassate As
         out(k - 1, 7) = CStr(Int(CDbl(v(i, 7))))
         out(k - 1, 8) = CStr(OraDi(vOra(i, 1)))
         If VarType(v(i, GP_COL_EL_PRATICA)) = vbDate Then out(k - 1, 9) = Format$(v(i, GP_COL_EL_PRATICA), "dd/mm/yyyy") Else out(k - 1, 9) = "-"
+Prossima:
     Next k
     CercaPrenotazioni = out
+End Function
+
+' Cella del Calendario di un risultato "solo nel Calendario" (riga negativa di CercaPrenotazioni),
+' solo se contiene ancora quel cognome
+Public Function CellaSoloCalendario(ByVal codice As Long, ByVal cognome As String) As Range
+    Dim c As Range
+    If codice >= 0 Then Exit Function
+    Set c = ThisWorkbook.Worksheets(GP_FOGLIO_CAL).Cells((-codice) \ 10, GP_COL_P1 + ((-codice) Mod 10) - 1)
+    If TestoPulito(c.Value) = cognome Then Set CellaSoloCalendario = c
+End Function
+
+' Toglie dal Calendario un cognome senza prenotazione in elenco (con conferma, registro e salvataggio)
+Public Function LiberaPostoCalendario(cella As Range) As Boolean
+    Const TITOLO As String = "Libera il posto"
+    Dim cognome As String, d As Date, ora As Double
+    If SolaLettura(TITOLO) Then Exit Function
+    cognome = TestoPulito(cella.Value)
+    d = Int(CDbl(cella.Worksheet.Cells(cella.Row, GP_COL_DATA).Value))
+    ora = OraDi(cella.Worksheet.Cells(cella.Row, GP_COL_ORA).Value2)
+    If MsgBox(cognome & " e' nel Calendario (" & Format$(d, "dddd dd/mm/yyyy") & " ore " & Format$(ora, "hh:mm") & ")" & vbLf & _
+              "ma non ha una prenotazione nell'Elenco Candidati." & vbLf & vbLf & _
+              "Tolgo il cognome dal Calendario? Il posto torna libero." & vbLf & _
+              "Fallo solo se il candidato non deve fare l'esame in quel turno.", vbExclamation + vbYesNo + vbDefaultButton2, TITOLO) = vbNo Then Exit Function
+    On Error GoTo Errore
+    cella.ClearContents
+    ScriviRegistroOperazioni "Posto liberato nel Calendario (senza prenotazione)", "", d, ora, 0, 0
+    ThisWorkbook.Save
+    LiberaPostoCalendario = True
+    Exit Function
+Errore:
+    MsgBox "Errore: " & Err.Description, vbCritical, TITOLO
 End Function
 
 ' La riga dell'elenco e' ancora quella attesa? (l'elenco puo' essere cambiato)

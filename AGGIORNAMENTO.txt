@@ -1,0 +1,29 @@
+# Elenco letto dall'aggiornamento automatico delle macro (modAggiornamento).
+# versione = deve essere uguale a VERSIONE_MACRO di Versione.bas
+# modulo=file.bas   finestra=NomeFinestra|file_codice.txt   cartella=file del codice di Questa_cartella_di_lavoro
+versione=01/12/2026
+note=Cognomi solo nel Calendario trovati da Cerca, avviso posti in esaurimento, Verifica sempre aggiornata, aggiornamento automatico.
+modulo=ArchiviaPrenotazione.bas
+modulo=Avvio.bas
+modulo=Backup.bas
+modulo=EmailSeduta.bas
+modulo=GestionePrenotazioni.bas
+modulo=Home.bas
+modulo=Impostazioni.bas
+modulo=Istruzioni.bas
+modulo=ModalitaApp.bas
+modulo=ModificaPrenotazione.bas
+modulo=PrimaData.bas
+modulo=Protezione.bas
+modulo=PulisciStorico18Mesi.bas
+modulo=Scadenze.bas
+modulo=Sedute.bas
+modulo=SeduteAperte.bas
+modulo=Settimana.bas
+modulo=Verifica.bas
+modulo=Versione.bas
+finestra=frmPrenotazione|frmPrenotazione_codice.txt
+finestra=frmRicerca|frmRicerca_codice.txt
+finestra=frmEmail|frmEmail_codice.txt
+finestra=frmModifica|frmModifica_codice.txt
+cartella=QuestaCartellaDiLavoro_codice.txt
