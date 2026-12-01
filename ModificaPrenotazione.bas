@@ -124,7 +124,7 @@ Public Function SalvaModifica(ByVal cognome As String, ByVal nome As String, ByV
     If cognome <> prima(0) And cella Is Nothing Then
         MsgBox "Dati salvati." & vbLf & "Nel Calendario pero' non ho trovato " & gModCognome & ": correggi il cognome a mano.", vbExclamation, "Modifica dati"
     Else
-        Application.StatusBar = "Modificata la prenotazione di " & cognome & " " & nome & " (" & elenco & ")"
+        Notifica "Salvati i dati di " & cognome & " " & nome & " (" & elenco & ")"
     End If
     Exit Function
 Errore:

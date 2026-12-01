@@ -694,6 +694,7 @@ Public Function LiberaPostoCalendario(cella As Range) As Boolean
     cella.ClearContents
     ScriviRegistroOperazioni "Posto liberato nel Calendario (senza prenotazione)", "", d, ora, 0, 0
     ThisWorkbook.Save
+    Notifica "Posto liberato: " & cognome & " tolto dal Calendario (" & Format$(d, "ddd dd/mm") & " ore " & Format$(ora, "hh:mm") & ")"
     LiberaPostoCalendario = True
     Exit Function
 Errore:
@@ -849,7 +850,7 @@ Public Function AnnullaPrenotazione(ByVal riga As Long, ByVal cognome As String,
         MsgBox "Prenotazione annullata." & vbLf & "Nel Calendario pero' non ho trovato " & cognome & _
                " in quel turno: controlla a mano.", vbExclamation, "Annulla prenotazione"
     Else
-        Application.StatusBar = "Annullata: " & cognome & " " & nome & " - " & Format$(d, "dd/mm/yyyy") & " " & Format$(ora, "hh:mm")
+        Notifica "Annullata la prenotazione di " & cognome & " " & nome & "  -  " & Format$(d, "ddd dd/mm/yyyy") & " ore " & Format$(ora, "hh:mm")
     End If
     Exit Function
 Errore:
@@ -936,7 +937,7 @@ Public Function SpostaPrenotazione(ByVal riga As Long, ByVal cognome As String, 
         MsgBox "Prenotazione spostata." & vbLf & "Nel Calendario pero' non ho trovato " & cognome & _
                " nel turno di prima: controlla a mano che non sia rimasto scritto.", vbExclamation, "Sposta prenotazione"
     Else
-        Application.StatusBar = "Spostata: " & cognome & " " & nome & " al " & Format$(nuovaData, "dd/mm/yyyy") & " " & Format$(nuovaOra, "hh:mm")
+        Notifica "Spostato " & cognome & " " & nome & " a " & Format$(nuovaData, "ddd dd/mm/yyyy") & " ore " & Format$(nuovaOra, "hh:mm")
     End If
     Exit Function
 Errore:

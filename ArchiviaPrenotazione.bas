@@ -208,7 +208,7 @@ Public Function ArchiviaDaMaschera() As Boolean
     On Error GoTo 0
 
     ThisWorkbook.Worksheets(FOGLIO_CALENDARIO).Activate
-    Application.StatusBar = "Archiviata: " & cognome & " " & nome & " - " & Format$(dataEsame, "dd/mm/yyyy") & " " & Format$(oraEsame, "hh:mm")
+    Notifica "Prenotato " & cognome & " " & nome & "  -  " & Format$(dataEsame, "ddd dd/mm/yyyy") & " ore " & Format$(oraEsame, "hh:mm")
     Exit Function
 
 Errore:

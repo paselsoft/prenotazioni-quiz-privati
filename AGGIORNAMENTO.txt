@@ -1,8 +1,8 @@
 # Elenco letto dall'aggiornamento automatico delle macro (modAggiornamento).
 # versione = deve essere uguale a VERSIONE_MACRO di Versione.bas
 # modulo=file.bas   finestra=NomeFinestra|file_codice.txt   cartella=file del codice di Questa_cartella_di_lavoro
-versione=01/12/2026 (6)
-note=Voce Impostazioni nella barra laterale della Home; nota della Home con i tasti rapidi leggibile per intero.
+versione=01/12/2026 (7)
+note=Email della seduta: pulsante Apri email (Outlook sul web gia' compilato). Conferme in una fascia verde che sparisce da sola.
 modulo=Aggiornamento.bas
 modulo=ArchiviaPrenotazione.bas
 modulo=Avvio.bas
@@ -14,6 +14,7 @@ modulo=Impostazioni.bas
 modulo=Istruzioni.bas
 modulo=ModalitaApp.bas
 modulo=ModificaPrenotazione.bas
+modulo=Notifiche.bas
 modulo=PrimaData.bas
 modulo=Protezione.bas
 modulo=PulisciStorico18Mesi.bas

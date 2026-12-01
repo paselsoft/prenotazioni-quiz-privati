@@ -18,6 +18,7 @@ Private Const NOME_PROPOSTA As String = "mpUltimaPropostaPulizia"   ' nome nasco
 
 Public Sub ControlliAvvio()
     On Error Resume Next
+    TogliNotifica                               ' una fascia di notifica rimasta salvata nel file
     If ActiveSheet.Name = "Home" Then NascondiSelezione ActiveSheet   ' a file visibile: toglie il bordo della cella selezionata
     If ThisWorkbook.ReadOnly Then
         AvvisoSolaLettura

@@ -4,6 +4,8 @@ Option Explicit
 ' frmEmail - email ai candidati di una seduta (indirizzi in Ccn, oggetto, testo) - aspetto "app"
 ' La UserForm va lasciata vuota: i controlli vengono creati da questo codice.
 ' Richiede modEmailSeduta, modGestionePrenotazioni e modImpostazioni.
+' "Apri email": nuovo messaggio gia' compilato in Outlook sul web, in Outlook del PC o nel
+' programma di posta predefinito (foglio Impostazioni, "Email seduta: apri con").
 ' ============================================================================
 
 Private WithEvents cboSeduta As MSForms.ComboBox
@@ -25,6 +27,7 @@ Private WithEvents btnCopiaTesto As MSForms.CommandButton
 Private WithEvents btnChiudi As MSForms.CommandButton
 Private WithEvents btnSegna As MSForms.CommandButton
 Private WithEvents btnCopia As MSForms.CommandButton
+Private WithEvents btnApri As MSForms.CommandButton
 
 Private mDate() As Date        ' sedute elencate in cboSeduta
 Private mOre(1 To 5) As String ' orari delle 5 caselle
@@ -79,15 +82,16 @@ Private Sub UserForm_Initialize()
     txtTesto.ScrollBars = fmScrollBarsVertical
     Set btnCopiaTesto = Tasto("btnCopiaTesto", "Copia testo", 644, 428, 110, 26, "contorno")
 
-    Set lblStato = Scritta("", 14, 524, 356, 9.5, True, RGB(22, 101, 52))
-    lblStato.Height = 28
+    Set lblStato = Scritta("", 14, 520, 236, 9, True, RGB(22, 101, 52))
+    lblStato.Height = 42
     lblStato.WordWrap = True
 
-    Set btnChiudi = Tasto("btnChiudi", "Chiudi", 378, 524, 84, 34, "secondario")
+    Set btnChiudi = Tasto("btnChiudi", "Chiudi", 258, 524, 76, 34, "secondario")
     btnChiudi.Cancel = True
-    Set btnSegna = Tasto("btnSegna", "Segna come inviata", 470, 524, 140, 34, "contorno")
-    Set btnCopia = Tasto("btnCopia", "Copia indirizzi", 618, 524, 150, 34, "primario")
-    btnCopia.Default = True
+    Set btnCopia = Tasto("btnCopia", "Copia indirizzi", 342, 524, 130, 34, "contorno")
+    Set btnSegna = Tasto("btnSegna", "Segna come inviata", 480, 524, 140, 34, "contorno")
+    Set btnApri = Tasto("btnApri", "Apri email", 628, 524, 140, 34, "primario")
+    btnApri.Default = True
 
     CaricaSedute
 End Sub
@@ -325,6 +329,7 @@ Private Sub Aggiorna()
     txtDestinatari.Text = indirizzi
     lblDestinatari.Caption = "Destinatari in Ccn (" & mNumEmail & ")"
     btnCopia.Caption = "Copia indirizzi (" & mNumEmail & ")"
+    btnApri.Caption = "Apri email (" & mNumEmail & ")"
     If nSenza > 0 Then
         lblAvviso.Caption = IIf(nSenza = 1, "1 candidato senza email: ", nSenza & " candidati senza email: ") & senza & ". Va avvisato per telefono."
     ElseIf n = 0 Then
@@ -382,6 +387,7 @@ Private Sub CopiaDa(tb As MSForms.TextBox, ByVal messaggio As String)
     tb.SelStart = 0
     tb.SelLength = Len(tb.Text)
     tb.Copy
+    lblStato.ForeColor = RGB(22, 101, 52)
     lblStato.Caption = messaggio
 End Sub
 
@@ -410,3 +416,85 @@ End Sub
 Private Sub btnChiudi_Click()
     Unload Me
 End Sub
+
+' ----------------------------------------------------------- apri l'email gia' compilata
+' WEB = Outlook sul web (nuovo messaggio nel browser), OUTLOOK = Outlook classico del PC,
+' PREDEFINITO = programma di posta di Windows (link mailto). Se non riesce: pulsanti Copia.
+Private Sub btnApri_Click()
+    Dim modo As String, ok As Boolean
+    If mNumEmail = 0 Then lblStato.Caption = "Nessun indirizzo email da usare.": Exit Sub
+    modo = UCase$(Left$(Impostazione(IMP_EMAIL_MODO, "WEB"), 1))
+    If modo = "O" Then
+        ok = ApriOutlookDesktop()
+        If ok Then
+            lblStato.Caption = "Email aperta in Outlook: controlla e premi Invia. Poi qui: ""Segna come inviata""."
+            Exit Sub
+        End If
+    End If
+    If modo = "W" Then
+        ok = ApriIndirizzo(LinkWeb())
+        If ok Then lblStato.Caption = "Email aperta in Outlook sul web: controlla Ccn, oggetto e testo, poi Invia. Dopo: ""Segna come inviata""."
+    Else
+        ok = ApriIndirizzo(LinkMailto())
+        If ok Then lblStato.Caption = "Email aperta nel programma di posta: controlla e premi Invia. Dopo: ""Segna come inviata""."
+    End If
+End Sub
+
+Private Function ApriOutlookDesktop() As Boolean
+    Dim ol As Object, m As Object
+    On Error Resume Next
+    Set ol = CreateObject("Outlook.Application")
+    If ol Is Nothing Then Exit Function
+    Set m = ol.CreateItem(0)
+    If m Is Nothing Then Exit Function
+    m.BCC = txtDestinatari.Text
+    m.Subject = txtOggetto.Text
+    m.Body = txtTesto.Text
+    m.Display
+    ApriOutlookDesktop = (Err.Number = 0)
+End Function
+
+' Nuovo messaggio di Outlook sul web con Ccn, oggetto e testo
+Private Function LinkWeb() As String
+    Dim base As String
+    base = Trim$(Impostazione(IMP_EMAIL_WEB, "https://outlook.office.com"))
+    If Right$(base, 1) = "/" Then base = Left$(base, Len(base) - 1)
+    LinkWeb = base & "/mail/deeplink/compose?bcc=" & Codifica(Indirizzi(";")) & _
+              "&subject=" & Codifica(txtOggetto.Text) & "&body=" & Codifica(txtTesto.Text)
+End Function
+
+Private Function LinkMailto() As String
+    LinkMailto = "mailto:?bcc=" & Codifica(Indirizzi(",")) & "&subject=" & Codifica(txtOggetto.Text) & "&body=" & Codifica(txtTesto.Text)
+End Function
+
+' Gli indirizzi separati come vuole il programma di posta
+Private Function Indirizzi(ByVal separatore As String) As String
+    Dim e As Variant, s As String
+    For Each e In Split(Replace(txtDestinatari.Text, " ", ""), ";")
+        If Len(e) > 0 Then s = s & IIf(Len(s) > 0, separatore, "") & e
+    Next e
+    Indirizzi = s
+End Function
+
+Private Function Codifica(ByVal testo As String) As String
+    testo = Replace(Replace(testo, vbCrLf, vbLf), vbCr, vbLf)
+    testo = Replace(testo, vbLf, vbCrLf)
+    Codifica = Application.WorksheetFunction.EncodeURL(testo)
+End Function
+
+' Apre il link (browser o programma di posta). Troppo lungo = si usano i pulsanti Copia.
+Private Function ApriIndirizzo(ByVal url As String) As Boolean
+    If Len(url) > 2000 Then
+        lblStato.ForeColor = RGB(154, 52, 18)
+        lblStato.Caption = "Indirizzi e testo sono troppo lunghi per aprire l'email da qui: usa i pulsanti Copia."
+        Exit Function
+    End If
+    On Error GoTo Errore
+    ThisWorkbook.FollowHyperlink url
+    lblStato.ForeColor = RGB(22, 101, 52)
+    ApriIndirizzo = True
+    Exit Function
+Errore:
+    lblStato.ForeColor = RGB(154, 52, 18)
+    lblStato.Caption = "Non riesco ad aprire l'email (" & Err.Description & "): usa i pulsanti Copia."
+End Function

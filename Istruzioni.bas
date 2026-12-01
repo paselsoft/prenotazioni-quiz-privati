@@ -81,6 +81,7 @@ Private Sub ScriviIstruzioni(ByVal silenzioso As Boolean)
     Riga ws, r, "S", "Il file si apre come un'app, senza barra multifunzione e barra della formula: Ctrl+Maiusc+B le mostra o le nasconde (negli altri file restano visibili)."
     Riga ws, r, "S", "Barra laterale blu: Home, Prenota, Cerca, Calendario, Sedute aperte, Scadenze, Email, Nuove sedute, Verifica, Istruzioni, Impostazioni."
     Riga ws, r, "S", "Riquadri in alto: prossima seduta, prenotazioni future, posti liberi, incongruenze; un clic apre il dettaglio (settimana, Cerca, Sedute aperte, Verifica). Sotto: prossime sedute (clic su {<}Apri{>} per vederle nel Calendario), Avvisi e Azioni rapide."
+    Riga ws, r, "S", "Dopo prenotazioni, spostamenti, annullamenti e modifiche compare in alto una fascia verde di conferma, che sparisce da sola (un clic la chiude subito)."
     Riga ws, r, "S", "Tasti rapidi: Ctrl+Maiusc+N nuova prenotazione, Ctrl+Maiusc+F Cerca, Ctrl+Maiusc+H Home, Ctrl+Maiusc+B barre di Excel."
     Riga ws, r, "S", "Registro pulizie, Registro operazioni, Impostazioni e Verifica non hanno la linguetta in basso: si aprono dalla Home. Per vederle tutte: Alt+F8 > MostraFogliTecnici (fino alla chiusura del file)."
     Riga ws, r, "S", "Avvisi in rosso: email da inviare per una seduta vicina, posti liberi in esaurimento (soglia nel foglio Impostazioni: apri nuove sedute), file aperto da un collega."
@@ -114,9 +115,9 @@ Private Sub ScriviIstruzioni(ByVal silenzioso As Boolean)
     Riga ws, r, "S", "Pi{u} sedute aperte per errore: Alt+F8 > EliminaSeduteDal, scrivi la data della prima da togliere (solo se sono tutte vuote)."
 
     Riga ws, r, "H", "Email ai candidati di una seduta"
-    Riga ws, r, "S", "Qualche giorno prima: {<}Email{>} (Home) apre gi{a} la prossima seduta da avvisare; {<}Copia indirizzi{>} e in Outlook incolla nel campo Ccn (Ctrl+V)."
+    Riga ws, r, "S", "Qualche giorno prima: {<}Email{>} (Home) apre gi{a} la prossima seduta da avvisare. {<}Apri email{>} apre il nuovo messaggio in Outlook sul web con indirizzi in Ccn, oggetto e testo: controlla e premi Invia."
     Riga ws, r, "S", "Se mancano 3 giorni o meno e l'email non {e} partita, la Home lo segnala in rosso in cima agli Avvisi."
-    Riga ws, r, "S", "Poi {<}Copia oggetto{>} e {<}Copia testo{>}. Chi non ha l'email {e} segnalato: va avvisato per telefono."
+    Riga ws, r, "S", "Se l'email non si apre (o il testo {e} troppo lungo): {<}Copia indirizzi{>}, {<}Copia oggetto{>} e {<}Copia testo{>} e incolla in Outlook. Chi non ha l'email {e} segnalato: va avvisato per telefono. Come aprire l'email si sceglie nel foglio Impostazioni."
     Riga ws, r, "S", "Dopo l'invio premi {<}Segna come inviata{>}: Home, Settimana e Sedute aperte mostreranno {<}Email inviata{>}."
 
     Riga ws, r, "H", "Controlli e manutenzione"
