@@ -432,10 +432,10 @@ Private Sub btnApri_Click()
         End If
     End If
     If modo = "W" Then
-        ok = ApriIndirizzo(LinkWeb())
+        ok = ApriIndirizzo(LinkWeb(), Impostazione(IMP_EMAIL_BROWSER, "EDGE"))
         If ok Then lblStato.Caption = "Email aperta in Outlook sul web: controlla Ccn, oggetto e testo, poi Invia. Dopo: ""Segna come inviata""."
     Else
-        ok = ApriIndirizzo(LinkMailto())
+        ok = ApriIndirizzo(LinkMailto(), "PREDEFINITO")
         If ok Then lblStato.Caption = "Email aperta nel programma di posta: controlla e premi Invia. Dopo: ""Segna come inviata""."
     End If
 End Sub
@@ -457,7 +457,7 @@ End Function
 ' Nuovo messaggio di Outlook sul web con Ccn, oggetto e testo
 Private Function LinkWeb() As String
     Dim base As String
-    base = Trim$(Impostazione(IMP_EMAIL_WEB, "https://outlook.office.com"))
+    base = Trim$(Impostazione(IMP_EMAIL_WEB, "https://outlook.cloud.microsoft"))
     If Right$(base, 1) = "/" Then base = Left$(base, Len(base) - 1)
     LinkWeb = base & "/mail/deeplink/compose?bcc=" & Codifica(Indirizzi(";")) & _
               "&subject=" & Codifica(txtOggetto.Text) & "&body=" & Codifica(txtTesto.Text)
@@ -482,15 +482,32 @@ Private Function Codifica(ByVal testo As String) As String
     Codifica = Application.WorksheetFunction.EncodeURL(testo)
 End Function
 
-' Apre il link (browser o programma di posta). Troppo lungo = si usano i pulsanti Copia.
-Private Function ApriIndirizzo(ByVal url As String) As Boolean
+' Apre il link nel browser indicato (EDGE, CHROME) o in quello predefinito / nel programma di posta.
+' Troppo lungo = si usano i pulsanti Copia.
+Private Function ApriIndirizzo(ByVal url As String, ByVal browser As String) As Boolean
+    Dim programma As String
     If Len(url) > 2000 Then
         lblStato.ForeColor = RGB(154, 52, 18)
         lblStato.Caption = "Indirizzi e testo sono troppo lunghi per aprire l'email da qui: usa i pulsanti Copia."
         Exit Function
     End If
+    Select Case UCase$(Trim$(browser))
+        Case "EDGE": programma = "msedge"
+        Case "CHROME": programma = "chrome"
+    End Select
+    If Len(programma) > 0 Then
+        ' browser scelto, anche se il predefinito di Windows e' un altro
+        On Error Resume Next
+        CreateObject("WScript.Shell").Run programma & " " & Chr(34) & url & Chr(34), 1, False
+        If Err.Number = 0 Then
+            lblStato.ForeColor = RGB(22, 101, 52)
+            ApriIndirizzo = True
+            Exit Function
+        End If
+        Err.Clear
+    End If
     On Error GoTo Errore
-    ThisWorkbook.FollowHyperlink url
+    ThisWorkbook.FollowHyperlink url                     ' browser predefinito o programma di posta
     lblStato.ForeColor = RGB(22, 101, 52)
     ApriIndirizzo = True
     Exit Function
