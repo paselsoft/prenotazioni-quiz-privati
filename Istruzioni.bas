@@ -115,7 +115,7 @@ Private Sub ScriviIstruzioni(ByVal silenzioso As Boolean)
     Riga ws, r, "S", "Pi{u} sedute aperte per errore: Alt+F8 > EliminaSeduteDal, scrivi la data della prima da togliere (solo se sono tutte vuote)."
 
     Riga ws, r, "H", "Email ai candidati di una seduta"
-    Riga ws, r, "S", "Qualche giorno prima: {<}Email{>} (Home) apre gi{a} la prossima seduta da avvisare. {<}Apri email{>} apre il nuovo messaggio in Outlook sul web con indirizzi in Ccn, oggetto e testo: controlla e premi Invia."
+    Riga ws, r, "S", "Qualche giorno prima: {<}Email{>} (Home) apre gi{a} la prossima seduta da avvisare. {<}Apri email{>} apre il nuovo messaggio in Outlook sul web con oggetto e testo e copia gli indirizzi: clic nel campo Ccn, Ctrl+V, controlla e premi Invia."
     Riga ws, r, "S", "Se mancano 3 giorni o meno e l'email non {e} partita, la Home lo segnala in rosso in cima agli Avvisi."
     Riga ws, r, "S", "Se l'email non si apre (o il testo {e} troppo lungo): {<}Copia indirizzi{>}, {<}Copia oggetto{>} e {<}Copia testo{>} e incolla in Outlook. Chi non ha l'email {e} segnalato: va avvisato per telefono. Come aprire l'email si sceglie nel foglio Impostazioni."
     Riga ws, r, "S", "Dopo l'invio premi {<}Segna come inviata{>}: Home, Settimana e Sedute aperte mostreranno {<}Email inviata{>}."
