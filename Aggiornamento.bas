@@ -10,12 +10,15 @@ Option Explicit
 ' Su GitHub il file AGGIORNAMENTO.txt elenca la versione pubblicata e i file:
 '   versione=01/12/2026
 '   note=...
-'   modulo=Home.bas                         (modulo: il nome e' in Attribute VB_Name)
+'   modulo=Home.bas                         (il nome del modulo e' in Attribute VB_Name)
 '   finestra=frmRicerca|frmRicerca_codice.txt
 '   cartella=QuestaCartellaDiLavoro_codice.txt
-' Prima di cambiare qualcosa: scarica e controlla TUTTI i file (se uno manca non
-' cambia niente), poi fa una copia di backup del file, poi sostituisce il codice.
-' Questo modulo non aggiorna se stesso: quando cambia va reimportato a mano.
+' Come funziona: si apre una finestra "Aggiornamento macro" (una cartella di lavoro
+' temporanea) che mostra tutti i passaggi. Qui si scaricano e controllano TUTTI i file
+' (se uno manca non cambia niente) e si fa la copia di backup; poi la finestra temporanea
+' sostituisce il codice, quando nessuna macro di questo file e' piu' in esecuzione
+' (cambiare il codice di un file mentre le sue macro girano puo' bloccare Excel).
+' Il registro dei passaggi resta anche in un file di testo nella cartella dei backup.
 ' Requisito: File > Opzioni > Centro protezione > Impostazioni macro >
 ' "Considera attendibile l'accesso al modello a oggetti dei progetti VBA".
 ' Richiede modImpostazioni (Impostazione) e modVersione (VERSIONE_MACRO).
@@ -26,6 +29,9 @@ Private Const FILE_ELENCO As String = "AGGIORNAMENTO.txt"
 Private Const NOME_INSTALLATA As String = "mpVersioneInstallata"    ' nome nascosto: ultima versione installata da qui
 Private Const NOME_RIMANDATO As String = "mpAggiornamentoRimandato" ' nome nascosto: "giorno|versione" rimandata con No
 Private Const TITOLO As String = "Aggiornamento macro"
+
+Private wsLog As Worksheet
+Private rigaLog As Long
 
 ' ---------------------------------------------------------------- avvio
 ' All'apertura: silenziosa se non c'e' niente di nuovo o se manca la rete
@@ -85,16 +91,45 @@ Private Sub Verifica(ByVal manuale As Boolean)
         Exit Sub
     End If
 
-    Installa righe, versione
+    Prepara righe, versione, installata
 End Sub
 
-' ---------------------------------------------------------------- installazione
-Private Sub Installa(righe As Collection, ByVal versione As String)
-    Dim it As Variant, contenuti As New Collection, testo As String, errore As String, copia As String
-    Dim fatti As Long, problemi As String, i As Long
+' ---------------------------------------------------------------- preparazione (in questo file)
+' Scarica e controlla i file, fa il backup, poi passa il lavoro alla finestra temporanea
+Private Sub Prepara(righe As Collection, ByVal versione As String, ByVal installata As String)
+    Dim wbLog As Workbook, it As Variant, testo As String, errore As String, cartella As String
+    Dim copia As String, elenco As String, comp As Object, cm As Object, nomeFile As String
 
-    Application.StatusBar = "Aggiornamento: scarico i file..."
-    ' 1. scarica e controlla tutto prima di toccare qualcosa
+    Set wsLog = Nothing
+    On Error GoTo Errore
+    ' finestra dei passaggi
+    Set wbLog = Workbooks.Add(xlWBATWorksheet)
+    Set wsLog = wbLog.Worksheets(1)
+    rigaLog = 0
+    With wsLog
+        .Name = "Aggiornamento"
+        .Cells.Font.Name = "Segoe UI"
+        .Cells.Font.Size = 10
+        .Columns("A").ColumnWidth = 10
+        .Columns("B").ColumnWidth = 120
+        .Columns("Z").Hidden = True
+    End With
+    ActiveWindow.DisplayGridlines = False
+    Scrivi "AGGIORNAMENTO MACRO  -  da " & installata & " a " & versione
+    wsLog.Cells(1, 2).Font.Bold = True
+    wsLog.Cells(1, 2).Font.Size = 13
+    Scrivi "File: " & ThisWorkbook.FullName
+
+    ' cartella temporanea pulita
+    cartella = Environ$("TEMP") & "\AggiornamentoQuiz\"
+    If Len(Dir$(cartella, vbDirectory)) = 0 Then MkDir cartella
+    On Error Resume Next
+    Kill cartella & "*.*"
+    On Error GoTo Errore
+    Scrivi "Cartella temporanea: " & cartella
+
+    ' 1. scarica e controlla tutto
+    Scrivi "Scarico i file da GitHub..."
     For Each it In righe
         testo = Scarica(URL_BASE & it(1), errore)
         If Len(errore) = 0 Then
@@ -105,86 +140,54 @@ Private Sub Installa(righe As Collection, ByVal versione As String)
             End If
         End If
         If Len(errore) > 0 Then
-            Application.StatusBar = False
-            MsgBox "Aggiornamento interrotto: non riesco a scaricare " & it(1) & " (" & errore & ")." & vbLf & _
-                   "Non e' stato cambiato niente.", vbExclamation, TITOLO
+            Scrivi "   ERRORE   " & it(1) & ": " & errore, True
+            Scrivi "Aggiornamento interrotto: non e' stato cambiato niente. Chiudi questa finestra.", True
+            wbLog.Saved = True
             Exit Sub
         End If
-        contenuti.Add testo
+        ScriviFile cartella & it(1), testo
+        elenco = elenco & it(0) & "|" & it(2) & "|" & it(1) & vbCrLf
+        Scrivi "   scaricato   " & it(1) & "  (" & Len(testo) & " caratteri)"
     Next it
+    ScriviFile cartella & "elenco.txt", elenco
 
     ' 2. copia di backup
-    copia = CopiaDiBackup(versione, errore)
+    copia = CopiaDiBackup(errore)
     If Len(errore) > 0 Then
-        Application.StatusBar = False
-        MsgBox "Aggiornamento interrotto: non riesco a fare la copia di backup (" & errore & ")." & vbLf & _
-               "Non e' stato cambiato niente.", vbExclamation, TITOLO
+        Scrivi "ERRORE nella copia di backup: " & errore, True
+        Scrivi "Aggiornamento interrotto: non e' stato cambiato niente. Chiudi questa finestra.", True
+        wbLog.Saved = True
         Exit Sub
     End If
+    Scrivi "Copia di backup: " & copia
 
-    ' 3. sostituzione del codice
-    Application.ScreenUpdating = False
-    i = 0
-    For Each it In righe
-        i = i + 1
-        Application.StatusBar = "Aggiornamento: " & it(1) & "..."
-        errore = SostituisciCodice(CStr(it(0)), CStr(it(2)), contenuti(i))
-        If Len(errore) = 0 Then fatti = fatti + 1 Else problemi = problemi & "- " & it(1) & ": " & errore & vbLf
-    Next it
-    Application.ScreenUpdating = True
-    Application.StatusBar = False
-
-    If Len(problemi) = 0 Then ScriviNome NOME_INSTALLATA, versione
-    ThisWorkbook.Save
-
-    If Len(problemi) = 0 Then
-        MsgBox "Macro aggiornate alla versione " & versione & " (" & fatti & " file)." & vbLf & vbLf & _
-               "Copia di backup: " & copia & vbLf & vbLf & _
-               "Chiudi e riapri il file per usare la nuova versione.", vbInformation, TITOLO
+    ' 3. la finestra temporanea fara' la sostituzione appena questa macro e' finita
+    wsLog.Range("Z1").Value = ThisWorkbook.Name
+    wsLog.Range("Z2").Value = cartella
+    wsLog.Range("Z3").NumberFormat = "@"
+    wsLog.Range("Z3").Value = versione
+    nomeFile = Left$(copia, InStrRev(copia, Application.PathSeparator)) & "Registro_aggiornamento_" & Format$(Now, "yyyy-mm-dd_hhnn") & ".txt"
+    wsLog.Range("Z4").Value = nomeFile
+    Set comp = wbLog.VBProject.VBComponents.Add(1)
+    comp.Name = "modEsegui"
+    Set cm = comp.CodeModule
+    If cm.CountOfLines > 0 Then cm.DeleteLines 1, cm.CountOfLines
+    cm.AddFromString CodiceAiutante()
+    Scrivi "Tutti i file scaricati e controllati. Inizio la sostituzione del codice..."
+    wbLog.Saved = True
+    Application.OnTime Now + TimeSerial(0, 0, 1), "'" & wbLog.Name & "'!Esegui"
+    Exit Sub
+Errore:
+    If wsLog Is Nothing Then
+        MsgBox "Aggiornamento interrotto: " & Err.Description & vbLf & "Non e' stato cambiato niente.", vbExclamation, TITOLO
     Else
-        MsgBox "Aggiornamento incompleto: " & fatti & " file aggiornati, problemi con:" & vbLf & problemi & vbLf & _
-               "Il file e' stato salvato. Se qualcosa non funziona, chiudilo e usa la copia di backup:" & vbLf & copia, vbExclamation, TITOLO
+        Scrivi "ERRORE: " & Err.Description, True
+        Scrivi "Aggiornamento interrotto: non e' stato cambiato niente. Chiudi questa finestra.", True
+        wbLog.Saved = True
     End If
 End Sub
 
-' Sostituisce tutto il codice di un componente (lo crea se manca). Restituisce "" o la descrizione dell'errore.
-Private Function SostituisciCodice(ByVal tipo As String, ByVal nome As String, ByVal testo As String) As String
-    Dim comp As Object, cm As Object, p As Long, q As Long
-    On Error GoTo Errore
-    testo = Replace(Replace(testo, vbCrLf, vbLf), vbCr, vbLf)
-    If tipo = "modulo" Then
-        ' il nome e' nella prima riga (Attribute VB_Name = "..."), che poi si toglie con le altre righe Attribute
-        p = InStr(testo, "Attribute VB_Name = """) + Len("Attribute VB_Name = """)
-        q = InStr(p, testo, """")
-        nome = Mid$(testo, p, q - p)
-        Do While Left$(testo, 10) = "Attribute "
-            testo = Mid$(testo, InStr(testo, vbLf) + 1)
-        Loop
-    ElseIf tipo = "cartella" Then
-        nome = ThisWorkbook.CodeName
-    End If
-    If nome = "modAggiornamento" Then SostituisciCodice = "questo modulo va reimportato a mano": Exit Function
-
-    On Error Resume Next
-    Set comp = ThisWorkbook.VBProject.VBComponents(nome)
-    On Error GoTo Errore
-    If comp Is Nothing Then
-        Select Case tipo
-            Case "modulo": Set comp = ThisWorkbook.VBProject.VBComponents.Add(1)      ' modulo standard
-            Case "finestra": Set comp = ThisWorkbook.VBProject.VBComponents.Add(3)    ' UserForm (vuota: i controlli li crea il codice)
-            Case Else: SostituisciCodice = "componente " & nome & " non trovato": Exit Function
-        End Select
-        comp.Name = nome
-    End If
-    Set cm = comp.CodeModule
-    If cm.CountOfLines > 0 Then cm.DeleteLines 1, cm.CountOfLines
-    cm.AddFromString Replace(testo, vbLf, vbCrLf)
-    Exit Function
-Errore:
-    SostituisciCodice = Err.Description
-End Function
-
-Private Function CopiaDiBackup(ByVal versione As String, ByRef errore As String) As String
+Private Function CopiaDiBackup(ByRef errore As String) As String
     Dim cartella As String, base As String, ext As String
     On Error GoTo Errore
     cartella = Trim$(Impostazione("Cartella dei backup", ""))
@@ -200,6 +203,24 @@ Private Function CopiaDiBackup(ByVal versione As String, ByRef errore As String)
 Errore:
     errore = Err.Description
 End Function
+
+' Una riga nella finestra dei passaggi (visibile subito)
+Private Sub Scrivi(ByVal testo As String, Optional ByVal rosso As Boolean = False)
+    rigaLog = rigaLog + 1
+    wsLog.Cells(rigaLog, 1).Value = Format$(Now, "hh:nn:ss")
+    wsLog.Cells(rigaLog, 2).Value = testo
+    If rosso Then wsLog.Range(wsLog.Cells(rigaLog, 1), wsLog.Cells(rigaLog, 2)).Font.Color = RGB(185, 28, 28)
+    Application.ScreenUpdating = True
+    DoEvents
+End Sub
+
+Private Sub ScriviFile(ByVal percorso As String, ByVal testo As String)
+    Dim n As Integer
+    n = FreeFile
+    Open percorso For Output As #n
+    Print #n, testo;
+    Close #n
+End Sub
 
 ' ---------------------------------------------------------------- elenco
 ' Restituisce una Collection di Array(tipo, file, nome componente) e legge versione e note
@@ -291,4 +312,144 @@ Private Sub ScriviNome(ByVal nome As String, ByVal valore As String)
     On Error Resume Next
     ThisWorkbook.Names(nome).Delete
     ThisWorkbook.Names.Add Name:=nome, RefersTo:="=""" & valore & """", Visible:=False
+End Sub
+
+' Codice della cartella di lavoro temporanea (generato: non modificare a mano riga per riga)
+Private Function CodiceAiutante() As String
+    Dim s As String
+    R s, "Option Explicit"
+    R s, ""
+    R s, "' Cartella di lavoro temporanea dell'aggiornamento: sostituisce il codice nel file delle prenotazioni"
+    R s, "' mentre nessuna macro di quel file e' in esecuzione, e scrive qui tutti i passaggi."
+    R s, "Private wsLog As Worksheet"
+    R s, "Private riga As Long"
+    R s, ""
+    R s, "Public Sub Esegui()"
+    R s, "    Dim wbQ As Workbook, cartella As String, versione As String, testo As String, righe() As String"
+    R s, "    Dim i As Long, parti() As String, errore As String, fatti As Long, problemi As Long"
+    R s, "    Set wsLog = ThisWorkbook.Worksheets(1)"
+    R s, "    riga = wsLog.Cells(wsLog.Rows.Count, 2).End(xlUp).Row"
+    R s, "    Application.EnableEvents = False"
+    R s, "    On Error GoTo Errore"
+    R s, "    Set wbQ = Workbooks(CStr(wsLog.Range(""Z1"").Value))"
+    R s, "    cartella = CStr(wsLog.Range(""Z2"").Value)"
+    R s, "    versione = CStr(wsLog.Range(""Z3"").Value)"
+    R s, "    Scrivi ""Sostituzione del codice nel file "" & wbQ.Name & ""..."""
+    R s, "    testo = Leggi(cartella & ""elenco.txt"")"
+    R s, "    righe = Split(testo, vbCrLf)"
+    R s, "    For i = 0 To UBound(righe)"
+    R s, "        If Len(righe(i)) > 0 Then"
+    R s, "            parti = Split(righe(i), ""|"")"
+    R s, "            errore = Sostituisci(wbQ, parti(0), parti(1), Leggi(cartella & parti(2)))"
+    R s, "            If Len(errore) = 0 Then"
+    R s, "                fatti = fatti + 1"
+    R s, "                Scrivi ""   OK       "" & parti(2)"
+    R s, "            Else"
+    R s, "                problemi = problemi + 1"
+    R s, "                Scrivi ""   ERRORE   "" & parti(2) & "": "" & errore, True"
+    R s, "            End If"
+    R s, "        End If"
+    R s, "    Next i"
+    R s, "    If problemi = 0 Then"
+    R s, "        On Error Resume Next"
+    R s, "        wbQ.Names(""mpVersioneInstallata"").Delete"
+    R s, "        On Error GoTo Errore"
+    R s, "        wbQ.Names.Add Name:=""mpVersioneInstallata"", RefersTo:=""="""""" & versione & """""""", Visible:=False"
+    R s, "    End If"
+    R s, "    Scrivi ""Salvataggio del file delle prenotazioni..."""
+    R s, "    wbQ.Save"
+    R s, "    Scrivi ""File salvato."""
+    R s, "    If problemi = 0 Then"
+    R s, "        Scrivi ""FINITO: "" & fatti & "" file aggiornati alla versione "" & versione & ""."""
+    R s, "        Scrivi ""Chiudi questa finestra (senza salvare), poi chiudi e riapri il file delle prenotazioni."""
+    R s, "    Else"
+    R s, "        Scrivi ""FINITO CON "" & problemi & "" ERRORI: manda una foto di questa finestra."", True"
+    R s, "        Scrivi ""Se il file non funziona, chiudilo senza salvare e usa la copia di backup indicata sopra."", True"
+    R s, "    End If"
+    R s, "    GoTo Fine"
+    R s, "Errore:"
+    R s, "    Scrivi ""ERRORE: "" & Err.Description, True"
+    R s, "    Scrivi ""Manda una foto di questa finestra. La copia di backup e' indicata sopra."", True"
+    R s, "Fine:"
+    R s, "    SalvaRegistro"
+    R s, "    Application.EnableEvents = True"
+    R s, "    ThisWorkbook.Saved = True"
+    R s, "    MsgBox ""Aggiornamento terminato: leggi i passaggi in questa finestra."", vbInformation, ""Aggiornamento macro"""
+    R s, "End Sub"
+    R s, ""
+    R s, "' Sostituisce tutto il codice di un componente del file delle prenotazioni (lo crea se manca)"
+    R s, "Private Function Sostituisci(wbQ As Workbook, ByVal tipo As String, ByVal nome As String, ByVal testo As String) As String"
+    R s, "    Dim comp As Object, cm As Object, p As Long, q As Long"
+    R s, "    On Error GoTo Errore"
+    R s, "    testo = Replace(Replace(testo, vbCrLf, vbLf), vbCr, vbLf)"
+    R s, "    If tipo = ""modulo"" Then"
+    R s, "        p = InStr(testo, ""Attribute VB_Name = """""") + Len(""Attribute VB_Name = """""")"
+    R s, "        q = InStr(p, testo, """""""")"
+    R s, "        nome = Mid$(testo, p, q - p)"
+    R s, "        Do While Left$(testo, 10) = ""Attribute """
+    R s, "            testo = Mid$(testo, InStr(testo, vbLf) + 1)"
+    R s, "        Loop"
+    R s, "    ElseIf tipo = ""cartella"" Then"
+    R s, "        nome = wbQ.CodeName"
+    R s, "    End If"
+    R s, "    On Error Resume Next"
+    R s, "    Set comp = wbQ.VBProject.VBComponents(nome)"
+    R s, "    On Error GoTo Errore"
+    R s, "    If comp Is Nothing Then"
+    R s, "        If tipo = ""modulo"" Then"
+    R s, "            Set comp = wbQ.VBProject.VBComponents.Add(1)"
+    R s, "        ElseIf tipo = ""finestra"" Then"
+    R s, "            Set comp = wbQ.VBProject.VBComponents.Add(3)"
+    R s, "        Else"
+    R s, "            Sostituisci = ""componente "" & nome & "" non trovato"""
+    R s, "            Exit Function"
+    R s, "        End If"
+    R s, "        comp.Name = nome"
+    R s, "    End If"
+    R s, "    Set cm = comp.CodeModule"
+    R s, "    If cm.CountOfLines > 0 Then cm.DeleteLines 1, cm.CountOfLines"
+    R s, "    cm.AddFromString Replace(testo, vbLf, vbCrLf)"
+    R s, "    Exit Function"
+    R s, "Errore:"
+    R s, "    Sostituisci = Err.Description"
+    R s, "End Function"
+    R s, ""
+    R s, "Private Function Leggi(ByVal percorso As String) As String"
+    R s, "    Dim n As Integer"
+    R s, "    n = FreeFile"
+    R s, "    Open percorso For Binary Access Read As #n"
+    R s, "    Leggi = Space$(LOF(n))"
+    R s, "    Get #n, , Leggi"
+    R s, "    Close #n"
+    R s, "End Function"
+    R s, ""
+    R s, "Private Sub Scrivi(ByVal testo As String, Optional ByVal rosso As Boolean = False)"
+    R s, "    riga = riga + 1"
+    R s, "    wsLog.Cells(riga, 1).Value = Format$(Now, ""hh:nn:ss"")"
+    R s, "    wsLog.Cells(riga, 2).Value = testo"
+    R s, "    If rosso Then wsLog.Range(wsLog.Cells(riga, 1), wsLog.Cells(riga, 2)).Font.Color = RGB(185, 28, 28)"
+    R s, "    If InStr(testo, ""FINITO"") = 1 Then wsLog.Cells(riga, 2).Font.Bold = True"
+    R s, "    Application.ScreenUpdating = True"
+    R s, "    If riga > 30 Then ActiveWindow.ScrollRow = riga - 25"
+    R s, "    DoEvents"
+    R s, "End Sub"
+    R s, ""
+    R s, "' Copia dei passaggi in un file di testo nella cartella dei backup"
+    R s, "Private Sub SalvaRegistro()"
+    R s, "    Dim n As Integer, r As Long"
+    R s, "    On Error Resume Next"
+    R s, "    n = FreeFile"
+    R s, "    Open CStr(wsLog.Range(""Z4"").Value) For Output As #n"
+    R s, "    For r = 1 To riga"
+    R s, "        Print #n, wsLog.Cells(r, 1).Text & ""  "" & wsLog.Cells(r, 2).Text"
+    R s, "    Next r"
+    R s, "    Close #n"
+    R s, "    Scrivi ""Registro salvato in "" & CStr(wsLog.Range(""Z4"").Value)"
+    R s, "End Sub"
+    R s, ""
+    CodiceAiutante = s
+End Function
+
+Private Sub R(ByRef s As String, ByVal riga As String)
+    s = s & riga & vbCrLf
 End Sub
