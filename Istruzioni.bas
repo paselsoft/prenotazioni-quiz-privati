@@ -79,7 +79,7 @@ Private Sub ScriviIstruzioni(ByVal silenzioso As Boolean)
     Riga ws, r, "H", "La Home"
     Riga ws, r, "S", "All'apertura il file salva il backup del giorno e mostra la Home, che si aggiorna da sola ogni volta che ci torni."
     Riga ws, r, "S", "Il file si apre come un'app, senza barra multifunzione e barra della formula: Ctrl+Maiusc+B le mostra o le nasconde (negli altri file restano visibili)."
-    Riga ws, r, "S", "Barra laterale blu: Home, Prenota, Cerca, Calendario, Sedute aperte, Scadenze, Email, Nuove sedute, Verifica, Istruzioni."
+    Riga ws, r, "S", "Barra laterale blu: Home, Prenota, Cerca, Calendario, Sedute aperte, Scadenze, Email, Nuove sedute, Verifica, Istruzioni, Impostazioni."
     Riga ws, r, "S", "Riquadri in alto: prossima seduta, prenotazioni future, posti liberi, incongruenze; un clic apre il dettaglio (settimana, Cerca, Sedute aperte, Verifica). Sotto: prossime sedute (clic su {<}Apri{>} per vederle nel Calendario), Avvisi e Azioni rapide."
     Riga ws, r, "S", "Tasti rapidi: Ctrl+Maiusc+N nuova prenotazione, Ctrl+Maiusc+F Cerca, Ctrl+Maiusc+H Home, Ctrl+Maiusc+B barre di Excel."
     Riga ws, r, "S", "Registro pulizie, Registro operazioni, Impostazioni e Verifica non hanno la linguetta in basso: si aprono dalla Home. Per vederle tutte: Alt+F8 > MostraFogliTecnici (fino alla chiusura del file)."

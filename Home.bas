@@ -124,6 +124,7 @@ Public Sub CreaFoglioHome()
     Forma ws, "navSedute", x, t + 378, w, 46, "Nuove sedute", "ScegliNuoveSedute", "nav"
     Forma ws, "navVerifica", x, t + 432, w, 46, "Verifica", "VerificaDati", "nav"
     Forma ws, "navIstruzioni", x, t + 486, w, 46, "Istruzioni", "VaiIstruzioni", "nav"
+    Forma ws, "navImpostazioni", x, t + 540, w, 46, "Impostazioni", "VaiImpostazioni", "nav"
 
     ' pulsante principale in alto a destra
     w = 190
@@ -144,7 +145,7 @@ Public Sub CreaFoglioHome()
     Forma ws, "azImpostazioni", x + 24 + (w - 38) / 2, t + 92, (w - 38) / 2, 40, "Impostazioni", "VaiImpostazioni", "secondario"
     Forma ws, "azScadenze", x + 14, t + 144, w - 28, 40, "Pratiche in scadenza", "ApriScadenze", "secondario"
     t = t + 214
-    Forma ws, "notaHome", x, t, w, 44, "Clic su ""Apri"" per vedere la seduta nel Calendario. La Home si aggiorna da sola quando ci torni.", "", "nota"
+    Forma ws, "notaHome", x, t, w, 70, "Clic su ""Apri"" per vedere la seduta nel Calendario. La Home si aggiorna da sola quando ci torni.", "", "nota"
 
     AggiornaHome
     NascondiSelezione ws
@@ -267,7 +268,7 @@ Public Sub AggiornaHome()
     Dim ws As Worksheet, s As Variant, t As Variant, r As Long, n As Long, d As Date, eventi As Boolean
     Dim posti As Long, liberi As Long, totLiberi As Long, ultima As Date, prima As Date, liberiPrima As Long
     Dim stato As String, avvisi As String, primoTurno As Long, dati As Range, db As Object, incongr As Long
-    Dim urgenti As String, mancano As Long
+    Dim urgenti As String, mancano As Long, nav As Shape
 
     On Error Resume Next
     Set ws = ThisWorkbook.Worksheets(FOGLIO_HOME)
@@ -413,14 +414,21 @@ Public Sub AggiornaHome()
     TestoRiquadro ws, "kpi3", "Posti liberi", CStr(totLiberi), IIf(ultima > 0, "fino al " & Format$(ultima, "dd/mm/yyyy"), "-")
     TestoRiquadro ws, "kpi4", "Verifica dati", CStr(incongr), IIf(incongr = 0, "nessuna incongruenza", IIf(incongr = 1, "incongruenza da controllare", "incongruenze da controllare"))
     ScriviAvvisi ws, avvisi
+    ' voce "Impostazioni" nella barra laterale (aggiunta anche a una Home costruita prima)
+    On Error Resume Next
+    Set nav = Nothing
+    Set nav = ws.Shapes("navImpostazioni")
+    On Error GoTo Fine
+    If nav Is Nothing Then Forma ws, "navImpostazioni", 5, 10 + 540, ws.Columns("A").Width - 10, 46, "Impostazioni", "VaiImpostazioni", "nav"
     ' riquadri cliccabili: aprono il dettaglio
     AzioneRiquadro ws, "kpi1", "ApriSettimana"          ' prossima seduta -> la sua settimana
     AzioneRiquadro ws, "kpi2", "ApriRicerca"            ' prenotazioni future -> Cerca (tutte le future)
     AzioneRiquadro ws, "kpi3", "ApriSeduteAperte"       ' posti liberi -> Sedute aperte
     AzioneRiquadro ws, "kpi4", "VerificaDati"           ' incongruenze -> Verifica
     On Error Resume Next
-    ws.Shapes("notaHome").TextFrame2.TextRange.Text = "Clic sui riquadri in alto per il dettaglio, su ""Apri"" per vedere la seduta nel Calendario. " & _
-        "La Home si aggiorna da sola quando ci torni.  Tasti: Ctrl+Maiusc+N nuova prenotazione, Ctrl+Maiusc+F Cerca, Ctrl+Maiusc+H Home."
+    ws.Shapes("notaHome").Height = 70
+    ws.Shapes("notaHome").TextFrame2.TextRange.Text = "Clic sui riquadri in alto per il dettaglio, su ""Apri"" per la seduta nel Calendario. La Home si aggiorna da sola." & vbLf & _
+        "Tasti: Ctrl+Maiusc+N nuova prenotazione, Ctrl+Maiusc+F Cerca, Ctrl+Maiusc+H Home."
     On Error GoTo Fine
 
     ws.Cells(RIGA_SOTTOTITOLO, COL_PRIMA).Value = "Aggiornato il " & Format$(Now, "dd/mm/yyyy") & " alle " & Format$(Now, "hh:mm") & _
