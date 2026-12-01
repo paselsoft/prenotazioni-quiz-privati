@@ -127,7 +127,7 @@ Private Sub ScriviIstruzioni(ByVal silenzioso As Boolean)
 
     Riga ws, r, "H", "Aggiornamento delle macro"
     Riga ws, r, "S", "All'apertura il file controlla se ci sono macro nuove e chiede se installarle (No = te lo richiede domani). A mano: Alt+F8 > AggiornaMacro."
-    Riga ws, r, "S", "Con S{i} si apre la finestra {<}Aggiornamento macro{>} con tutti i passaggi: prima viene fatta una copia del file nella cartella Backup. Alla fine chiudi quella finestra senza salvare, poi chiudi e riapri il file."
+    Riga ws, r, "S", "Con S{i} si apre la finestra {<}Aggiornamento macro{>} con i passaggi e la barra di avanzamento: prima viene fatta una copia del file nella cartella Backup. Alla fine premi {<}Riapri il file{>}: il file si chiude e si riapre con le macro nuove. Per reinstallare la stessa versione: Alt+F8 > ReinstallaMacro."
     Riga ws, r, "S", "Serve l'opzione di Excel {<}Considera attendibile l'accesso al modello a oggetti dei progetti VBA{>} (File > Opzioni > Centro protezione > Impostazioni macro). Il controllo si spegne nel foglio Impostazioni."
 
     Riga ws, r, "H", "Regole"
