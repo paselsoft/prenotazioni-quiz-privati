@@ -271,8 +271,14 @@ Private Sub MostraTurni()
         If i > 4 Then Exit For
         Set b = BottoneTurno(i)
         mRighe(i) = t(0)
-        b.Caption = Format$(t(1), "hh:mm") & vbCrLf & IIf(t(2) = 0, "completo", t(2) & IIf(t(2) = 1, " libero", " liberi"))
-        b.Enabled = (t(2) > 0)
+        If PostoDaCompletare(t(0)) Then
+            ' il posto e' gia' occupato dal cognome da completare: il turno si puo' scegliere anche se e' pieno
+            b.Caption = Format$(t(1), "hh:mm") & vbCrLf & "posto di " & gPreCognome
+            b.Enabled = True
+        Else
+            b.Caption = Format$(t(1), "hh:mm") & vbCrLf & IIf(t(2) = 0, "completo", t(2) & IIf(t(2) = 1, " libero", " liberi"))
+            b.Enabled = (t(2) > 0)
+        End If
         b.Visible = True
         i = i + 1
     Next t
@@ -313,8 +319,8 @@ End Sub
 
 ' ----------------------------------------------------------- preselezione dal Calendario
 Private Sub Preseleziona()
-    Dim ws As Worksheet, d As Date, ora As Double
-    If gPreRiga = 0 Or cboSeduta.ListCount = 0 Then Exit Sub
+    Dim ws As Worksheet, d As Date, ora As Double, i As Long, n As Long, trovata As Boolean
+    If gPreRiga = 0 Then Exit Sub
     Set ws = ThisWorkbook.Worksheets(GP_FOGLIO_CAL)
     d = Int(CDbl(ws.Cells(gPreRiga, GP_COL_DATA).Value))
     ora = OraDi(ws.Cells(gPreRiga, GP_COL_ORA).Value2)
@@ -325,8 +331,28 @@ Private Sub Preseleziona()
             txtCognome.Text = gPreCognome
         End If
     End If
+    ' completamento di un cognome scritto solo nel Calendario: la seduta va in elenco anche se e' piena
+    If PostoDaCompletare(gPreRiga) Then
+        For i = 0 To cboSeduta.ListCount - 1
+            If mDate(i) = d Then trovata = True: Exit For
+        Next i
+        If Not trovata Then
+            n = cboSeduta.ListCount
+            ReDim Preserve mDate(0 To n)
+            mDate(n) = d
+            cboSeduta.AddItem Format$(d, "ddd dd/mm/yyyy") & "   -   posto di " & gPreCognome & " (da completare)"
+            lblMessaggio.Caption = ""
+        End If
+    End If
+    If cboSeduta.ListCount = 0 Then Exit Sub
     SelezionaSedutaTurno d, gPreRiga
 End Sub
+
+' True se la riga e' quella del posto scelto nel Calendario e il posto contiene gia' il cognome da completare
+Private Function PostoDaCompletare(ByVal riga As Long) As Boolean
+    If riga = 0 Or riga <> gPreRiga Or gPreCol = 0 Or Len(gPreCognome) = 0 Then Exit Function
+    PostoDaCompletare = (TestoPulito(ThisWorkbook.Worksheets(GP_FOGLIO_CAL).Cells(riga, gPreCol).Value) = gPreCognome)
+End Function
 
 ' Seleziona la seduta del giorno d e il turno della riga indicata
 Private Sub SelezionaSedutaTurno(ByVal d As Date, ByVal riga As Long)
