@@ -431,12 +431,14 @@ Private Sub btnApri_Click()
             Exit Sub
         End If
     End If
+    ' gli indirizzi vanno anche negli appunti: se il Ccn arriva vuoto basta incollarli (Ctrl+V)
+    CopiaDa txtDestinatari, ""
     If modo = "W" Then
         ok = ApriIndirizzo(LinkWeb(), Impostazione(IMP_EMAIL_BROWSER, "EDGE"))
-        If ok Then lblStato.Caption = "Email aperta in Outlook sul web: controlla Ccn, oggetto e testo, poi Invia. Dopo: ""Segna come inviata""."
+        If ok Then lblStato.Caption = "Email aperta in Outlook sul web. Se il Ccn e' vuoto: clic nel campo Ccn e Ctrl+V (gli indirizzi sono gia' copiati). Dopo l'invio: ""Segna come inviata""."
     Else
         ok = ApriIndirizzo(LinkMailto(), "PREDEFINITO")
-        If ok Then lblStato.Caption = "Email aperta nel programma di posta: controlla e premi Invia. Dopo: ""Segna come inviata""."
+        If ok Then lblStato.Caption = "Email aperta nel programma di posta. Se il Ccn e' vuoto: Ctrl+V nel campo Ccn (indirizzi gia' copiati). Dopo l'invio: ""Segna come inviata""."
     End If
 End Sub
 
@@ -459,7 +461,7 @@ Private Function LinkWeb() As String
     Dim base As String
     base = Trim$(Impostazione(IMP_EMAIL_WEB, "https://outlook.cloud.microsoft"))
     If Right$(base, 1) = "/" Then base = Left$(base, Len(base) - 1)
-    LinkWeb = base & "/mail/deeplink/compose?bcc=" & Codifica(Indirizzi(";")) & _
+    LinkWeb = base & "/mail/deeplink/compose?bcc=" & Codifica(Indirizzi(",")) & _
               "&subject=" & Codifica(txtOggetto.Text) & "&body=" & Codifica(txtTesto.Text)
 End Function
 

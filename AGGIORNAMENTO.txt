@@ -1,8 +1,8 @@
 # Elenco letto dall'aggiornamento automatico delle macro (modAggiornamento).
 # versione = deve essere uguale a VERSIONE_MACRO di Versione.bas
 # modulo=file.bas   finestra=NomeFinestra|file_codice.txt   cartella=file del codice di Questa_cartella_di_lavoro
-versione=01/12/2026 (8)
-note=Apri email: Outlook sul web si apre in Edge (o Chrome) anche se il browser predefinito e' un altro.
+versione=01/12/2026 (9)
+note=Apri email: indirizzi separati da virgola e copiati negli appunti (se il Ccn arriva vuoto basta Ctrl+V).
 modulo=Aggiornamento.bas
 modulo=ArchiviaPrenotazione.bas
 modulo=Avvio.bas
