@@ -1,8 +1,8 @@
 # Elenco letto dall'aggiornamento automatico delle macro (modAggiornamento).
 # versione = deve essere uguale a VERSIONE_MACRO di Versione.bas
 # modulo=file.bas   finestra=NomeFinestra|file_codice.txt   cartella=file del codice di Questa_cartella_di_lavoro
-versione=01/12/2026 (4)
-note=Nuova finestra di aggiornamento: passaggi e barra di avanzamento, alla fine riapre il file da sola.
+versione=01/12/2026 (5)
+note=Linguette dei fogli tecnici nascoste, tasti rapidi (Ctrl+Maiusc+N, F, H), riquadri della Home cliccabili, ricerca dei candidati anche per telefono.
 modulo=Aggiornamento.bas
 modulo=ArchiviaPrenotazione.bas
 modulo=Avvio.bas

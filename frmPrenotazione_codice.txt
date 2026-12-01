@@ -59,7 +59,7 @@ Private Sub UserForm_Initialize()
     ' ---------------- pannello 1: Candidato
     Pannello 12, 40, 290, 468
     Testo "1. Candidato", 26, 52, 200, 12, True, BLU_TESTO
-    Testo "Cerca tra i candidati gia' presenti", 26, 76, 260, 9, True, RGB(55, 65, 81)
+    Testo "Cerca candidato gia' presente (cognome o telefono)", 26, 76, 270, 9, True, RGB(55, 65, 81)
     Set txtCerca = Casella("txtCerca", 26, 90, 262)
     Set lstPersone = Me.Controls.Add("Forms.ListBox.1", "lstPersone")
     With lstPersone

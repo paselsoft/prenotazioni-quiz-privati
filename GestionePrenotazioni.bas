@@ -508,20 +508,25 @@ Public Function EsistePrenotazione(ByVal cognome As String, ByVal d As Date, ByV
     Next i
 End Function
 
-' Persone gia' presenti in elenco il cui cognome inizia con il testo (o "cognome nome").
+' Persone gia' presenti in elenco il cui cognome inizia con il testo (o "cognome nome"),
+' oppure con almeno 4 cifre del telefono (es. 333123 trova chi ha 333 1234567).
 ' Restituisce una matrice: cognome, nome, telefono, email, ultimo esame, data registrazione pratica (la piu' recente per persona).
 Public Function CercaPersone(ByVal testo As String) As Variant
     Dim v As Variant, vOra As Variant, ult As Long, i As Long, n As Long, k As Long, j As Long
-    Dim visti As Object, chiave As String, cognome As String, nome As String
+    Dim visti As Object, chiave As String, cognome As String, nome As String, cifre As String, trovato As Boolean
     Dim tmp(0 To 29, 0 To 5) As String, ris() As Variant
     testo = UCase$(Application.WorksheetFunction.Trim(testo))
     If Len(testo) < 2 Then Exit Function
+    cifre = SoloCifreGP(testo)
+    If Len(cifre) < 4 Then cifre = ""                    ' telefono: almeno 4 cifre
     LeggiElenco v, vOra, ult
     Set visti = CreateObject("Scripting.Dictionary")
     For i = 2 To ult                                         ' le righe in alto sono le piu' recenti
         cognome = TestoPulito(v(i, 3)): nome = TestoPulito(v(i, 4))
         If Len(cognome) > 0 Then
-            If Left$(cognome, Len(testo)) = testo Or Left$(cognome & " " & nome, Len(testo)) = testo Then
+            trovato = (Left$(cognome, Len(testo)) = testo Or Left$(cognome & " " & nome, Len(testo)) = testo)
+            If Not trovato And Len(cifre) > 0 Then trovato = (InStr(SoloCifreGP(TestoGrezzo(v(i, 5))), cifre) > 0)
+            If trovato Then
                 chiave = cognome & "|" & nome
                 If Not visti.Exists(chiave) Then
                     visti.Add chiave, True

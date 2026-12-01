@@ -413,6 +413,15 @@ Public Sub AggiornaHome()
     TestoRiquadro ws, "kpi3", "Posti liberi", CStr(totLiberi), IIf(ultima > 0, "fino al " & Format$(ultima, "dd/mm/yyyy"), "-")
     TestoRiquadro ws, "kpi4", "Verifica dati", CStr(incongr), IIf(incongr = 0, "nessuna incongruenza", IIf(incongr = 1, "incongruenza da controllare", "incongruenze da controllare"))
     ScriviAvvisi ws, avvisi
+    ' riquadri cliccabili: aprono il dettaglio
+    AzioneRiquadro ws, "kpi1", "ApriSettimana"          ' prossima seduta -> la sua settimana
+    AzioneRiquadro ws, "kpi2", "ApriRicerca"            ' prenotazioni future -> Cerca (tutte le future)
+    AzioneRiquadro ws, "kpi3", "ApriSeduteAperte"       ' posti liberi -> Sedute aperte
+    AzioneRiquadro ws, "kpi4", "VerificaDati"           ' incongruenze -> Verifica
+    On Error Resume Next
+    ws.Shapes("notaHome").TextFrame2.TextRange.Text = "Clic sui riquadri in alto per il dettaglio, su ""Apri"" per vedere la seduta nel Calendario. " & _
+        "La Home si aggiorna da sola quando ci torni.  Tasti: Ctrl+Maiusc+N nuova prenotazione, Ctrl+Maiusc+F Cerca, Ctrl+Maiusc+H Home."
+    On Error GoTo Fine
 
     ws.Cells(RIGA_SOTTOTITOLO, COL_PRIMA).Value = "Aggiornato il " & Format$(Now, "dd/mm/yyyy") & " alle " & Format$(Now, "hh:mm") & _
                                                   "   -   Versione macro " & VERSIONE_MACRO
@@ -421,6 +430,12 @@ Fine:
     RiproteggiFoglio ws
     Application.EnableEvents = eventi
     Application.ScreenUpdating = True
+End Sub
+
+' Assegna la macro al clic su un riquadro
+Private Sub AzioneRiquadro(ws As Worksheet, ByVal nome As String, ByVal macro As String)
+    On Error Resume Next
+    ws.Shapes(nome).OnAction = macro
 End Sub
 
 ' Riquadro: etichetta piccola grigia, valore grande, nota piccola
@@ -564,6 +579,7 @@ End Sub
 
 Public Sub VaiImpostazioni()
     On Error Resume Next
+    ThisWorkbook.Worksheets("Impostazioni").Visible = xlSheetVisible   ' la linguetta puo' essere nascosta
     ThisWorkbook.Worksheets("Impostazioni").Activate
     ThisWorkbook.Worksheets("Impostazioni").Range("B5").Select
 End Sub

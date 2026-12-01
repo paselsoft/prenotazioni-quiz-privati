@@ -12,6 +12,7 @@ Private Sub Workbook_Open()
     ProteggiFogli
     ThisWorkbook.Worksheets("Home").Activate
     AggiornaHome
+    NascondiFogliTecnici                                                ' Registri, Impostazioni e Verifica senza linguetta
     Application.OnTime Now + TimeSerial(0, 0, 1), "ControlliAvvio"     ' sola lettura e pulizia mensile, a file gia' visibile
 End Sub
 
@@ -38,6 +39,7 @@ Private Sub Workbook_SheetActivate(ByVal Sh As Object)
     If Sh.Name = "Scadenze" Then MostraScadenze
     If Sh.Name = "Verifica" Then VerificaDati
     If Sh.Name = "Istruzioni" Then AggiornaIstruzioni
+    NascondiFogliTecnici                                                ' linguette dei fogli tecnici non in uso
 End Sub
 
 ' Link della Home ("Apri"), del foglio Verifica ("Vai" e correzioni), del foglio Settimana (posti) e del foglio Sedute aperte (turni, Settimana) e del foglio Scadenze (Prenota)

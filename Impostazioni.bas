@@ -29,6 +29,7 @@ Public Const IMP_PROPONI_PULIZIA As String = "Proponi la pulizia mensile all'ape
 Public Const IMP_MODALITA_APP As String = "Nascondi barra multifunzione e barra della formula"
 Public Const IMP_SOGLIA_POSTI As String = "Avviso posti in esaurimento: soglia posti liberi"
 Public Const IMP_AGGIORNAMENTI As String = "Controlla aggiornamenti all'apertura"
+Public Const IMP_FOGLI_TECNICI As String = "Nascondi le linguette dei fogli tecnici"
 Public Const IMP_EMAIL_TESTO As String = "Email seduta: testo"
 
 Private Const EMAIL_OGGETTO_PREDEFINITO As String = "Convocazione esame di teoria - [DATA]"
@@ -97,6 +98,8 @@ Public Sub CreaFoglioImpostazioni()
         "Se i posti liberi di tutte le sedute aperte scendono sotto questo numero, la Home avvisa in rosso di aprire nuove sedute.")
     aggiunti = aggiunti + AggiungiParametro(ws, IMP_AGGIORNAMENTI, "SI", "SINO", _
         "SI = all'apertura il file controlla su GitHub se ci sono macro nuove e chiede se installarle. NO = solo a mano (Alt+F8 > AggiornaMacro).")
+    aggiunti = aggiunti + AggiungiParametro(ws, IMP_FOGLI_TECNICI, "SI", "SINO", _
+        "SI = Registro pulizie, Registro operazioni, Impostazioni e Verifica non hanno la linguetta in basso: si aprono dalla Home. Alt+F8 > MostraFogliTecnici le rimostra fino alla chiusura.")
 
     RiproteggiFoglio ws
     ThisWorkbook.Save
@@ -105,6 +108,7 @@ Public Sub CreaFoglioImpostazioni()
     ElseIf aggiunti > 0 Then
         MsgBox "Aggiunti " & aggiunti & " parametri nuovi in fondo al foglio ""Impostazioni""." & vbLf & _
                "Controlla i valori proposti.", vbInformation, "Impostazioni"
+        ws.Visible = xlSheetVisible
         ws.Activate
     Else
         MsgBox "Il foglio ""Impostazioni"" contiene gia' tutti i parametri.", vbInformation, "Impostazioni"

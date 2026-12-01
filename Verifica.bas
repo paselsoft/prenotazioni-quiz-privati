@@ -195,6 +195,7 @@ Public Sub VerificaDati()
         ws.Name = FOGLIO_VERIFICA
     End If
     SbloccaFoglio ws
+    ws.Visible = xlSheetVisible                         ' la linguetta puo' essere nascosta (fogli tecnici)
     ws.Activate
     ActiveWindow.DisplayGridlines = False
     ActiveWindow.DisplayHeadings = False
