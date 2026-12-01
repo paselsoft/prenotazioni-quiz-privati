@@ -1,8 +1,8 @@
 # Elenco letto dall'aggiornamento automatico delle macro (modAggiornamento).
 # versione = deve essere uguale a VERSIONE_MACRO di Versione.bas
 # modulo=file.bas   finestra=NomeFinestra|file_codice.txt   cartella=file del codice di Questa_cartella_di_lavoro
-versione=01/12/2026 (10)
-note=Apri email: oggetto e testo compilati, indirizzi copiati negli appunti da incollare nel Ccn (non piu' nel link del browser).
+versione=01/12/2026 (11)
+note=Apri email: il messaggio parte dalla casella condivisa indicata nelle Impostazioni (campo Da).
 modulo=Aggiornamento.bas
 modulo=ArchiviaPrenotazione.bas
 modulo=Avvio.bas

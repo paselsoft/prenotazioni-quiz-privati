@@ -33,6 +33,7 @@ Public Const IMP_FOGLI_TECNICI As String = "Nascondi le linguette dei fogli tecn
 Public Const IMP_EMAIL_MODO As String = "Email seduta: apri con"
 Public Const IMP_EMAIL_WEB As String = "Email seduta: indirizzo di Outlook sul web"
 Public Const IMP_EMAIL_BROWSER As String = "Email seduta: browser per Outlook sul web"
+Public Const IMP_EMAIL_CASELLA As String = "Email seduta: casella mittente (condivisa)"
 Public Const IMP_EMAIL_TESTO As String = "Email seduta: testo"
 
 Private Const EMAIL_OGGETTO_PREDEFINITO As String = "Convocazione esame di teoria - [DATA]"
@@ -109,6 +110,8 @@ Public Sub CreaFoglioImpostazioni()
         "Indirizzo della posta sul web usato con WEB: solo l'inizio (es. https://outlook.cloud.microsoft), senza /mail/...")
     aggiunti = aggiunti + AggiungiParametro(ws, IMP_EMAIL_BROWSER, "EDGE", "BROWSER", _
         "Browser in cui aprire Outlook sul web: EDGE o CHROME (anche se il predefinito e' un altro), PREDEFINITO = il browser predefinito di Windows.")
+    aggiunti = aggiunti + AggiungiParametro(ws, IMP_EMAIL_CASELLA, "patenti.upsi@mit.gov.it", "", _
+        "Con WEB: il messaggio si apre gia' con questa casella nel campo Da (serve il permesso di invio sulla casella condivisa). Vuoto = la casella personale di chi usa il file.")
 
     RiproteggiFoglio ws
     ThisWorkbook.Save

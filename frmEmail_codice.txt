@@ -460,9 +460,12 @@ End Function
 ' gli indirizzi non vanno nel link (cosi' non restano nella cronologia del browser) ma negli appunti.
 Private Function LinkWeb() As String
     Dim base As String
+    Dim casella As String
     base = Trim$(Impostazione(IMP_EMAIL_WEB, "https://outlook.cloud.microsoft"))
     If Right$(base, 1) = "/" Then base = Left$(base, Len(base) - 1)
-    LinkWeb = base & "/mail/deeplink/compose?subject=" & Codifica(txtOggetto.Text) & "&body=" & Codifica(txtTesto.Text)
+    casella = Replace(Trim$(Impostazione(IMP_EMAIL_CASELLA, "")), " ", "")
+    If Len(casella) > 0 Then base = base & "/mail/" & casella Else base = base & "/mail"    ' casella condivisa = mittente
+    LinkWeb = base & "/deeplink/compose?subject=" & Codifica(txtOggetto.Text) & "&body=" & Codifica(txtTesto.Text)
 End Function
 
 Private Function LinkMailto() As String
