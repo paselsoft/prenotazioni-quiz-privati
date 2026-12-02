@@ -1,8 +1,8 @@
 # Elenco letto dall'aggiornamento automatico delle macro (modAggiornamento).
 # versione = deve essere uguale a VERSIONE_MACRO di Versione.bas
 # modulo=file.bas   finestra=NomeFinestra|file_codice.txt   cartella=file del codice di Questa_cartella_di_lavoro
-versione=02/12/2026 (2)
-note=Nuova prenotazione: il promemoria dell'ultima marca usata resta su una riga sopra il campo.
+versione=02/12/2026 (3)
+note=Nuova prenotazione: marca ripresa o ultima marca usata scritte nel riquadro azzurro, ben leggibili.
 modulo=Aggiornamento.bas
 modulo=ArchiviaPrenotazione.bas
 modulo=Avvio.bas

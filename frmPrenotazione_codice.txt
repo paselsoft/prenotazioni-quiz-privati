@@ -109,10 +109,6 @@ Private Sub UserForm_Initialize()
     CaricaPrefissi
     Set txtMarca = Casella("txtMarca", 390, 178, 144)
     txtMarca.MaxLength = MarcaCifre()
-    Set lblUltimaMarca = Testo("", 404, 165, 130, 8, True, RGB(154, 52, 18))
-    lblUltimaMarca.WordWrap = False                    ' sempre su una riga, sopra il campo
-    lblUltimaMarca.Height = 12
-    lblUltimaMarca.TextAlign = fmTextAlignRight
     Testo "Registrazione pratica *  (gg/mm/aaaa)", 548, 164, 210, 9, True, RGB(55, 65, 81)
     Set txtDataPratica = Casella("txtDataPratica", 548, 178, 96)
     txtDataPratica.MaxLength = 10
@@ -124,9 +120,13 @@ Private Sub UserForm_Initialize()
         .BorderColor = RGB(234, 242, 251)
     End With
     Set lblPrimaData = Testo("Scegli un candidato o scrivi la data della pratica: qui comparira' la prima data utile.", 336, 218, 300, 9, True, BLU_TESTO)
-    lblPrimaData.Height = 40
+    lblPrimaData.Height = 26
     lblPrimaData.WordWrap = True
     lblPrimaData.BackStyle = fmBackStyleTransparent
+    ' seconda riga del riquadro: marca della pratica (ripresa o promemoria dell'ultima usata)
+    Set lblUltimaMarca = Testo("", 336, 246, 300, 9, True, RGB(154, 52, 18))
+    lblUltimaMarca.WordWrap = False
+    lblUltimaMarca.BackStyle = fmBackStyleTransparent
     Set btnUsaData = Pulsante("btnUsaData", "Usa questa data", 644, 222, 104, 30, "contorno")
     btnUsaData.Visible = False
 
@@ -462,11 +462,11 @@ Private Sub AggiornaMarcaProposta()
     If valida Then
         If mMarcaAuto Or Len(Trim$(txtMarca.Text)) = 0 Then ImpostaMarca mUltimaMarca: mMarcaAuto = True
         lblUltimaMarca.ForeColor = RGB(22, 101, 52)
-        lblUltimaMarca.Caption = "stessa pratica: stessa marca"
+        lblUltimaMarca.Caption = "Marca " & mUltimaMarca & " ripresa (stessa pratica)"
     Else
         If mMarcaAuto Then ImpostaMarca "": mMarcaAuto = False
         lblUltimaMarca.ForeColor = RGB(154, 52, 18)
-        lblUltimaMarca.Caption = "ultima marca: " & mUltimaMarca
+        lblUltimaMarca.Caption = "Ultima marca usata " & mUltimaMarca & ": serve una marca nuova"
     End If
 End Sub
 
