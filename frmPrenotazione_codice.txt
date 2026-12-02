@@ -109,7 +109,9 @@ Private Sub UserForm_Initialize()
     CaricaPrefissi
     Set txtMarca = Casella("txtMarca", 390, 178, 144)
     txtMarca.MaxLength = MarcaCifre()
-    Set lblUltimaMarca = Testo("", 420, 165, 114, 8, True, RGB(154, 52, 18))
+    Set lblUltimaMarca = Testo("", 404, 165, 130, 8, True, RGB(154, 52, 18))
+    lblUltimaMarca.WordWrap = False                    ' sempre su una riga, sopra il campo
+    lblUltimaMarca.Height = 12
     lblUltimaMarca.TextAlign = fmTextAlignRight
     Testo "Registrazione pratica *  (gg/mm/aaaa)", 548, 164, 210, 9, True, RGB(55, 65, 81)
     Set txtDataPratica = Casella("txtDataPratica", 548, 178, 96)
@@ -464,7 +466,7 @@ Private Sub AggiornaMarcaProposta()
     Else
         If mMarcaAuto Then ImpostaMarca "": mMarcaAuto = False
         lblUltimaMarca.ForeColor = RGB(154, 52, 18)
-        lblUltimaMarca.Caption = "Ultima marca usata: " & mUltimaMarca
+        lblUltimaMarca.Caption = "ultima marca: " & mUltimaMarca
     End If
 End Sub
 
