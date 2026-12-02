@@ -7,6 +7,7 @@ Option Explicit
 '   ApriScadenze      -> pulsante "Pratiche in scadenza" della Home (Azioni rapide)
 '   MostraScadenze    -> ridisegna il foglio (anche ogni volta che lo si apre)
 '   NumeroScadenze    -> usato dalla Home per l'avviso
+'   PostiVicini       -> sedute dei prossimi giorni con posti liberi (avviso della Home e fascia in alto)
 '   DopoClicScadenze  -> link "Prenota" (Questa_cartella_di_lavoro)
 ' Giorni di anticipo nel foglio Impostazioni ("Pratiche in scadenza: giorni di anticipo").
 ' Richiede modGestionePrenotazioni, modImpostazioni, modPrimaData, modProtezione,
@@ -25,6 +26,28 @@ End Sub
 
 Public Function NumeroScadenze() As Long
     NumeroScadenze = Scadenze().Count
+End Function
+
+' Sedute da domani a "giorni a ridosso" (Impostazioni) con ancora posti liberi,
+' es. "ven 05/12 (3 posti), lun 08/12 (1 posto)". Vuoto = nessuna.
+' In candidati: quanti candidati in scadenza hanno la prima data utile in una di queste sedute.
+Public Function PostiVicini(ByRef candidati As Long) As String
+    Dim s As Variant, limite As Date, testo As String, it As Variant, rigaTurno As Long, pd As Date
+    candidati = 0
+    limite = Date + GiorniPostiVicini()
+    For Each s In SeduteFuture()
+        If s(0) > limite Then Exit For
+        If s(0) > Date And s(1) > 0 Then
+            testo = testo & IIf(Len(testo) > 0, ", ", "") & Format$(s(0), "ddd dd/mm") & " (" & s(1) & IIf(s(1) = 1, " posto)", " posti)")
+        End If
+    Next s
+    If Len(testo) = 0 Then Exit Function
+    For Each it In Scadenze()
+        rigaTurno = 0
+        pd = PrimaDataUtile(CStr(it(0)), CStr(it(1)), CDate(it(4)), rigaTurno)
+        If pd > 0 And pd <= limite Then candidati = candidati + 1
+    Next it
+    PostiVicini = testo
 End Function
 
 ' Collection di Array(cognome, nome, telefono, email, data pratica, scadenza, prove usate, ultima prova)
@@ -97,6 +120,7 @@ End Function
 Public Sub MostraScadenze()
     Dim ws As Worksheet, elenco As Collection, it As Variant, r As Long, eventi As Boolean
     Dim primaData As Date, rigaTurno As Long, col As Long, cal As Worksheet, cella As Range, giorni As Long
+    Dim vicini As String, limite As Date, nVicini As Long, s As Variant
 
     Set ws = FoglioScadenze()
     Set cal = ThisWorkbook.Worksheets(GP_FOGLIO_CAL)
@@ -118,6 +142,27 @@ Public Sub MostraScadenze()
     ws.Range("A3:M400").RowHeight = 15
     ws.Rows(3).RowHeight = 10
     ws.Rows(4).RowHeight = 10
+    ' fascia in alto: sedute vicine che hanno ancora posti liberi
+    limite = Date + GiorniPostiVicini()
+    For Each s In SeduteFuture()
+        If s(0) > limite Then Exit For
+        If s(0) > Date And s(1) > 0 Then vicini = vicini & IIf(Len(vicini) > 0, ", ", "") & Format$(s(0), "ddd dd/mm") & " (" & s(1) & IIf(s(1) = 1, " posto)", " posti)")
+    Next s
+    If Len(vicini) > 0 Then
+        ws.Rows(3).RowHeight = 28
+        ws.Rows(4).RowHeight = 8
+        With ws.Range(ws.Cells(3, 2), ws.Cells(3, 11))
+            .Interior.Color = RGB(255, 247, 237)
+            .Borders(xlEdgeLeft).LineStyle = xlContinuous
+            .Borders(xlEdgeLeft).Weight = xlThick
+            .Borders(xlEdgeLeft).Color = RGB(234, 88, 12)
+        End With
+        With ws.Cells(3, 3)
+            .Value = "Posti ancora liberi nei prossimi " & GiorniPostiVicini() & " giorni: " & vicini & ".  In verde i candidati che possono prenderli: chiamali per primi."
+            .Font.Bold = True
+            .Font.Color = RGB(138, 58, 15)
+        End With
+    End If
 
     ws.Range("C2").Value = IIf(elenco.Count = 0, "Nessun candidato da avvisare", elenco.Count & IIf(elenco.Count = 1, " candidato", " candidati")) & _
                            " con la pratica che scade entro " & GiorniAvvisoScadenza() & " giorni, prove ancora disponibili e nessuna prova prenotata  -  aggiornato alle " & Format$(Now, "hh:mm")
@@ -164,6 +209,14 @@ Public Sub MostraScadenze()
         If primaData > 0 And rigaTurno > 0 Then
             ws.Cells(r, 10).NumberFormat = "@"
             ws.Cells(r, 10).Value = Format$(primaData, "ddd dd/mm/yyyy") & " " & Format$(OraDi(cal.Cells(rigaTurno, GP_COL_ORA).Value2), "hh:mm")
+            If Len(vicini) > 0 And primaData <= limite Then
+                ' posto a ridosso della seduta: da chiamare subito
+                nVicini = nVicini + 1
+                ws.Cells(r, 10).Interior.Color = RGB(220, 252, 231)
+                ws.Cells(r, 10).Font.Color = RGB(20, 83, 45)
+                ws.Cells(r, 10).Font.Bold = True
+                ws.Cells(r, 3).Interior.Color = RGB(220, 252, 231)
+            End If
             col = PrimaPostazioneLibera(rigaTurno)
             If col > 0 Then
                 Set cella = ws.Cells(r, 11)

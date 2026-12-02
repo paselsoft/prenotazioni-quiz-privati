@@ -398,6 +398,16 @@ Public Sub AggiornaHome()
     If incongr > 0 Then avvisi = avvisi & incongr & IIf(incongr = 1, " incongruenza", " incongruenze") & " tra Calendario ed elenco: premi ""Verifica""." & vbLf
     n = NumeroScadenze()
     If n > 0 Then avvisi = avvisi & n & IIf(n = 1, " candidato ha", " candidati hanno") & " la pratica in scadenza e nessuna prova prenotata: ""Pratiche in scadenza""." & vbLf
+    ' posti liberi a ridosso della seduta (in testa agli avvisi normali)
+    stato = PostiVicini(n)
+    If Len(stato) > 0 Then
+        If n > 0 Then
+            stato = "Posti ancora liberi a breve: " & stato & ". " & n & IIf(n = 1, " candidato", " candidati") & " in scadenza " & IIf(n = 1, "puo'", "possono") & " prenderli: ""Pratiche in scadenza"" (in verde)."
+        Else
+            stato = "Posti ancora liberi a breve: " & stato & ". Nessun candidato in scadenza puo' prenderli."
+        End If
+        avvisi = stato & vbLf & avvisi
+    End If
     avvisi = urgenti & avvisi                                   ' i promemoria email per primi
     If ThisWorkbook.ReadOnly Then
         stato = ChiHaIlFile()

@@ -28,6 +28,7 @@ Public Const IMP_AVVISO_SCADENZA As String = "Pratiche in scadenza: giorni di an
 Public Const IMP_PROPONI_PULIZIA As String = "Proponi la pulizia mensile all'apertura"
 Public Const IMP_MODALITA_APP As String = "Nascondi barra multifunzione e barra della formula"
 Public Const IMP_SOGLIA_POSTI As String = "Avviso posti in esaurimento: soglia posti liberi"
+Public Const IMP_POSTI_VICINI As String = "Posti liberi a ridosso: giorni prima della seduta"
 Public Const IMP_AGGIORNAMENTI As String = "Controlla aggiornamenti all'apertura"
 Public Const IMP_FOGLI_TECNICI As String = "Nascondi le linguette dei fogli tecnici"
 Public Const IMP_EMAIL_MODO As String = "Email seduta: apri con"
@@ -100,6 +101,8 @@ Public Sub CreaFoglioImpostazioni()
         "SI = il file si apre come un'app, senza barra multifunzione e barra della formula (tornano negli altri file). Ctrl+Maiusc+B le mostra o le nasconde.")
     aggiunti = aggiunti + AggiungiParametro(ws, IMP_SOGLIA_POSTI, 10, "numero", _
         "Se i posti liberi di tutte le sedute aperte scendono sotto questo numero, la Home avvisa in rosso di aprire nuove sedute.")
+    aggiunti = aggiunti + AggiungiParametro(ws, IMP_POSTI_VICINI, 7, "numero", _
+        "Se una seduta entro questi giorni ha ancora posti liberi, la Home avvisa e il foglio Scadenze evidenzia in verde i candidati in scadenza che possono prenderli.")
     aggiunti = aggiunti + AggiungiParametro(ws, IMP_AGGIORNAMENTI, "SI", "SINO", _
         "SI = all'apertura il file controlla su GitHub se ci sono macro nuove e chiede se installarle. NO = solo a mano (Alt+F8 > AggiornaMacro).")
     aggiunti = aggiunti + AggiungiParametro(ws, IMP_FOGLI_TECNICI, "SI", "SINO", _
@@ -288,6 +291,11 @@ End Function
 Public Function SogliaPostiLiberi() As Long
     SogliaPostiLiberi = Val(Impostazione(IMP_SOGLIA_POSTI, "10"))
     If SogliaPostiLiberi < 1 Then SogliaPostiLiberi = 10
+End Function
+
+Public Function GiorniPostiVicini() As Long
+    GiorniPostiVicini = Val(Impostazione(IMP_POSTI_VICINI, "7"))
+    If GiorniPostiVicini < 1 Then GiorniPostiVicini = 7
 End Function
 
 Public Function GiorniPromemoriaEmail() As Long

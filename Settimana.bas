@@ -174,6 +174,8 @@ Private Sub DisegnaScheda(ws As Worksheet, ByVal d As Date, ByVal r0 As Long, By
         End If
     End With
 
+    ' quando: oggi evidenziata (bordo blu), etichetta "Domani", "Tra N giorni" o "Passata"
+    GiorniAllaSeduta ws, d, r0, c, scheda
     ' intestazione colonne
     ws.Cells(r0 + 2, c).Value = "  Ora"
     For j = 1 To 4
@@ -225,6 +227,34 @@ Private Sub DisegnaScheda(ws As Worksheet, ByVal d As Date, ByVal r0 As Long, By
         .Value = "  " & IIf(totale > 0, totale / turni.Count, 0) & " posti per turno  -  " & prenotati & " prenotati su " & totale
         .Font.Size = 9.5
         .Font.Color = RGB(91, 101, 115)
+    End With
+End Sub
+
+' Etichetta sotto lo stato dell'email: quanto manca alla seduta. La seduta di oggi ha anche il bordo blu.
+Private Sub GiorniAllaSeduta(ws As Worksheet, ByVal d As Date, ByVal r0 As Long, ByVal c As Long, scheda As Range)
+    Dim mancano As Long
+    mancano = Int(d) - Date
+    With ws.Cells(r0 + 1, c + 4)
+        .HorizontalAlignment = xlCenter
+        .Font.Size = 9
+        .Font.Bold = True
+        Select Case mancano
+            Case 0
+                .Value = "OGGI"
+                .Interior.Color = BLU_SCURO: .Font.Color = RGB(255, 255, 255)
+                scheda.BorderAround LineStyle:=xlContinuous, Weight:=xlThick, Color:=BLU_SCURO
+                ws.Range(ws.Cells(r0, c), ws.Cells(r0, c + 3)).Interior.Color = RGB(232, 240, 250)
+            Case 1
+                .Value = "Domani"
+                .Interior.Color = RGB(219, 234, 254): .Font.Color = RGB(22, 58, 92)
+            Case Is > 1
+                .Value = "Tra " & mancano & " giorni"
+                .Font.Color = RGB(91, 101, 115)
+            Case Else
+                .Value = "Passata"
+                .Interior.Color = RGB(243, 244, 246): .Font.Color = RGB(107, 114, 128)
+                ws.Cells(r0, c).Font.Color = RGB(107, 114, 128)
+        End Select
     End With
 End Sub
 

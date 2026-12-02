@@ -97,6 +97,7 @@ Private Sub ScriviIstruzioni(ByVal silenzioso As Boolean)
     Riga ws, r, "H", "Vedere le sedute"
     Riga ws, r, "S", "{<}Calendario{>} (Home) apre il foglio Settimana: una scheda per seduta. Nome in azzurro = prenotato (clic: lo mostra nel Calendario); {<}libero{>} in verde = clic per prenotare; grigio = postazione non attiva."
     Riga ws, r, "S", "Nel foglio Settimana: frecce < e > e {<}Oggi{>} per cambiare settimana, {<}Stampa{>} per l'anteprima, {<}Calendario{>} per quello completo."
+    Riga ws, r, "S", "La seduta di oggi ha il bordo blu e l'etichetta {<}OGGI{>}; le altre schede dicono {<}Domani{>}, {<}Tra N giorni{>} o {<}Passata{>}."
     Riga ws, r, "S", "{<}Sedute aperte{>}: tutte le sedute future con almeno un posto libero, con i posti di ogni turno e lo stato dell'email. Clic su un turno libero per prenotare, su {<}Settimana >{>} per vedere la settimana."
     Riga ws, r, "S", "Sotto la tabella di Sedute aperte c'{e} il dettaglio di ogni seduta aperta, come nel foglio Settimana: cognomi per turno e postazione, clic su {<}libero{>} per prenotare."
 
@@ -124,6 +125,7 @@ Private Sub ScriviIstruzioni(ByVal silenzioso As Boolean)
     Riga ws, r, "S", "Se la Home segnala incongruenze: {<}Verifica{>}. Nel foglio Verifica (si aggiorna ogni volta che lo apri): {<}Vai{>} mostra il punto, le due correzioni accanto lo sistemano (chiedono conferma)."
     Riga ws, r, "S", "Pulizia mensile: quando {e} il momento il file la propone all'apertura (S{i} = subito, No = domani); a mano: Alt+F8 > PulisciStorico."
     Riga ws, r, "S", "{<}Pratiche in scadenza{>} (Home, Azioni rapide): candidati con la pratica che scade presto e nessuna prova prenotata, con la prima data utile."
+    Riga ws, r, "S", "Se una seduta dei prossimi " & GiorniPostiVicini() & " giorni ha ancora posti liberi, la Home lo avvisa e in Pratiche in scadenza i candidati che possono prenderli sono in verde: chiamali per primi."
     Riga ws, r, "S", "Se all'apertura compare {<}SOLA LETTURA{>}, il file lo sta usando il collega indicato: puoi consultare, non modificare. Riapri quando lo ha chiuso."
     Riga ws, r, "S", "Copia di sicurezza in pi{u}: Alt+F8 > BackupOra. I backup giornalieri sono nella cartella Backup accanto al file (ultime 15 copie)."
     Riga ws, r, "S", "Correzione a mano di un foglio: Alt+F8 > SbloccaFogli, correggi, poi Alt+F8 > ProteggiFogliOra (o riapri il file)."
