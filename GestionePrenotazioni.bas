@@ -510,11 +510,12 @@ End Function
 
 ' Persone gia' presenti in elenco il cui cognome inizia con il testo (o "cognome nome"),
 ' oppure con almeno 4 cifre del telefono (es. 333123 trova chi ha 333 1234567).
-' Restituisce una matrice: cognome, nome, telefono, email, ultimo esame, data registrazione pratica (la piu' recente per persona).
+' Restituisce una matrice: cognome, nome, telefono, email, ultimo esame, data registrazione pratica, marca
+' (dalla prenotazione piu' recente della persona).
 Public Function CercaPersone(ByVal testo As String) As Variant
     Dim v As Variant, vOra As Variant, ult As Long, i As Long, n As Long, k As Long, j As Long
     Dim visti As Object, chiave As String, cognome As String, nome As String, cifre As String, trovato As Boolean
-    Dim tmp(0 To 29, 0 To 5) As String, ris() As Variant
+    Dim tmp(0 To 29, 0 To 6) As String, ris() As Variant
     testo = UCase$(Application.WorksheetFunction.Trim(testo))
     If Len(testo) < 2 Then Exit Function
     cifre = SoloCifreGP(testo)
@@ -536,6 +537,7 @@ Public Function CercaPersone(ByVal testo As String) As Variant
                     tmp(n, 3) = LCase$(Replace(TestoGrezzo(v(i, 6)), ";", ""))
                     If VarType(v(i, 7)) = vbDate Then tmp(n, 4) = Format$(v(i, 7), "dd/mm/yyyy")
                     If VarType(v(i, GP_COL_EL_PRATICA)) = vbDate Then tmp(n, 5) = Format$(v(i, GP_COL_EL_PRATICA), "dd/mm/yyyy") Else tmp(n, 5) = "-"
+                    tmp(n, 6) = UCase$(Replace(TestoGrezzo(v(i, 1)), " ", ""))
                     n = n + 1
                     If n > UBound(tmp, 1) Then Exit For
                 End If
@@ -543,9 +545,9 @@ Public Function CercaPersone(ByVal testo As String) As Variant
         End If
     Next i
     If n = 0 Then Exit Function
-    ReDim ris(0 To n - 1, 0 To 5)
+    ReDim ris(0 To n - 1, 0 To 6)
     For k = 0 To n - 1
-        For j = 0 To 5
+        For j = 0 To 6
             ris(k, j) = tmp(k, j)
         Next j
     Next k

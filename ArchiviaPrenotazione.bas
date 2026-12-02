@@ -108,9 +108,17 @@ Public Function ArchiviaDaMaschera() As Boolean
     End If
 
     ' ---------------- Avvisi (si puo' proseguire) ----------------
-    riga = RigaMarca(wsEl, marca)
-    If riga > 0 Then avvisi = avvisi & "- La marca " & marca & " e' gia' usata (riga " & riga & ", " & _
-                               wsEl.Cells(riga, 3).Value & "): e' un rinvio della stessa pratica?" & vbLf
+    ' marca: la stessa e' giusta per un'altra prova della stessa persona sulla stessa pratica (entro i 6 mesi);
+    ' e' sospetta se e' di un'altra persona o di una pratica precedente della stessa persona
+    riga = RigaMarcaAltraPersona(wsEl, marca, cognome, nome)
+    If riga > 0 Then
+        avvisi = avvisi & "- La marca " & marca & " e' gia' usata da un'altra persona (riga " & riga & ", " & _
+                 wsEl.Cells(riga, 3).Value & " " & wsEl.Cells(riga, 4).Value & "): controlla la marca." & vbLf
+    Else
+        riga = RigaMarcaPraticaPrecedente(wsEl, marca, cognome, nome, dataPratica)
+        If riga > 0 Then avvisi = avvisi & "- La marca " & marca & " e' della pratica precedente (registrata il " & _
+                 Format$(wsEl.Cells(riga, GP_COL_EL_PRATICA).Value, "dd/mm/yyyy") & "): con una pratica nuova serve una marca nuova." & vbLf
+    End If
     If Len(avvisoProve) > 0 Then avvisi = avvisi & "- " & avvisoProve & vbLf
     altre = AltrePrenotazioniFuture(wsEl, cognome, nome)
     If Len(altre) > 0 Then avvisi = avvisi & "- " & cognome & " " & nome & " ha gia' un esame prenotato il " & altre & vbLf
@@ -304,6 +312,35 @@ Private Function AltrePrenotazioniFuture(ws As Worksheet, ByVal cognome As Strin
         End If
     Next i
     AltrePrenotazioniFuture = s
+End Function
+
+' Prima riga in cui la marca e' usata da una persona diversa (0 = nessuna)
+Private Function RigaMarcaAltraPersona(ws As Worksheet, ByVal marca As String, ByVal cognome As String, ByVal nome As String) As Long
+    Dim v As Variant, i As Long
+    v = DatiElenco(ws)
+    For i = 1 To UBound(v, 1)
+        If UCase$(Trim$(CStr(v(i, 1)))) = marca Then
+            If PulisciNome(v(i, 3)) <> cognome Or PulisciNome(v(i, 4)) <> nome Then RigaMarcaAltraPersona = i + 1: Exit Function
+        End If
+    Next i
+End Function
+
+' Prima riga in cui la stessa persona ha usato la marca con un'altra data di registrazione della pratica (0 = nessuna)
+Private Function RigaMarcaPraticaPrecedente(ws As Worksheet, ByVal marca As String, ByVal cognome As String, _
+                                            ByVal nome As String, ByVal dataPratica As Date) As Long
+    Dim i As Long, ult As Long, p As Variant
+    If dataPratica = 0 Then Exit Function
+    ult = ws.Cells(ws.Rows.Count, 3).End(xlUp).Row
+    For i = 2 To ult
+        If UCase$(Trim$(CStr(ws.Cells(i, 1).Value))) = marca Then
+            If PulisciNome(ws.Cells(i, 3).Value) = cognome And PulisciNome(ws.Cells(i, 4).Value) = nome Then
+                p = ws.Cells(i, GP_COL_EL_PRATICA).Value
+                If VarType(p) = vbDate Then
+                    If Int(CDbl(p)) <> CLng(dataPratica) Then RigaMarcaPraticaPrecedente = i: Exit Function
+                End If
+            End If
+        End If
+    Next i
 End Function
 
 Private Function RigaMarca(ws As Worksheet, ByVal marca As String) As Long

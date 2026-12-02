@@ -38,6 +38,11 @@ Private mDate() As Date          ' sedute elencate in cboSeduta
 Private mRighe(0 To 4) As Long   ' riga del Calendario di ciascun pulsante turno (0 = nessuno)
 Private mTurno As Long           ' pulsante turno scelto (0-4), -1 = nessuno
 Private mPrimaData As Date
+Private mUltimaMarca As String     ' marca dell'ultima prenotazione del candidato scelto dalla lista
+Private mUltimaPratica As Date     ' data di registrazione della pratica di quella prenotazione
+Private mMarcaAuto As Boolean      ' la marca nel campo e' stata proposta dal file (non scritta a mano)
+Private mImpostoMarca As Boolean
+Private lblUltimaMarca As MSForms.Label
 Private mPrimaRiga As Long
 
 Private Const BLU As Long = 7949855          ' RGB(31, 78, 121)
@@ -64,13 +69,13 @@ Private Sub UserForm_Initialize()
     Set lstPersone = Me.Controls.Add("Forms.ListBox.1", "lstPersone")
     With lstPersone
         .Left = 26: .Top = 132: .Width = 262: .Height = 232
-        .ColumnCount = 7
+        .ColumnCount = 8
         .Font.Size = 9
         .BorderColor = RGB(201, 211, 223)
         .SpecialEffect = fmSpecialEffectFlat
         .BorderStyle = fmBorderStyleSingle
     End With
-    Intestazioni lstPersone, Array("Candidato", "Ultimo esame", "Pratica", "", "", "", ""), Array(128, 64, 64, 0, 0, 0, 0), 119
+    Intestazioni lstPersone, Array("Candidato", "Ultimo esame", "Pratica", "", "", "", "", ""), Array(128, 64, 64, 0, 0, 0, 0, 0), 119
     Set btnNuovo = Pulsante("btnNuovo", "+  Nuovo candidato", 26, 374, 262, 30, "secondario")
     With Testo("Scegli un candidato dalla lista: nome, telefono, email e pratica si compilano da soli. Per un candidato nuovo premi ""Nuovo candidato"" e scrivi i dati a destra.", 26, 416, 262, 9, False, GRIGIO)
         .Height = 60
@@ -104,6 +109,8 @@ Private Sub UserForm_Initialize()
     CaricaPrefissi
     Set txtMarca = Casella("txtMarca", 390, 178, 144)
     txtMarca.MaxLength = MarcaCifre()
+    Set lblUltimaMarca = Testo("", 420, 165, 114, 8, True, RGB(154, 52, 18))
+    lblUltimaMarca.TextAlign = fmTextAlignRight
     Testo "Registrazione pratica *  (gg/mm/aaaa)", 548, 164, 210, 9, True, RGB(55, 65, 81)
     Set txtDataPratica = Casella("txtDataPratica", 548, 178, 96)
     txtDataPratica.MaxLength = 10
@@ -382,7 +389,7 @@ Private Sub txtCerca_Change()
     lstPersone.Clear
     ris = CercaPersone(txtCerca.Text)
     If Not IsArray(ris) Then Exit Sub
-    ReDim righe(0 To UBound(ris, 1), 0 To 6)
+    ReDim righe(0 To UBound(ris, 1), 0 To 7)
     For i = 0 To UBound(ris, 1)
         righe(i, 0) = ris(i, 0) & " " & ris(i, 1)
         righe(i, 1) = ris(i, 4)
@@ -391,6 +398,7 @@ Private Sub txtCerca_Change()
         righe(i, 4) = ris(i, 1)
         righe(i, 5) = ris(i, 2)
         righe(i, 6) = ris(i, 3)
+        righe(i, 7) = ris(i, 6)
     Next i
     lstPersone.List = righe
 End Sub
@@ -403,6 +411,10 @@ Private Sub lstPersone_Click()
     txtNome.Text = lstPersone.List(i, 4) & ""
     txtTelefono.Text = lstPersone.List(i, 5) & ""
     txtEmail.Text = lstPersone.List(i, 6) & ""
+    mUltimaMarca = lstPersone.List(i, 7) & ""
+    mUltimaPratica = 0
+    If IsDate(lstPersone.List(i, 2) & "") Then mUltimaPratica = Int(CDate(lstPersone.List(i, 2)))
+    If mMarcaAuto Then ImpostaMarca ""
     If lstPersone.List(i, 2) & "" = "-" Then
         txtDataPratica.Text = ""
         lblScadenza.ForeColor = RGB(154, 52, 18)
@@ -412,17 +424,72 @@ Private Sub lstPersone_Click()
     End If
     lblMessaggio.Caption = ""
     AggiornaPrimaData
+    AggiornaMarcaProposta
     txtMarca.SetFocus
 End Sub
 
 Private Sub btnNuovo_Click()
     lstPersone.ListIndex = -1
     txtCognome.Text = "": txtNome.Text = "": txtTelefono.Text = "": txtEmail.Text = ""
-    txtMarca.Text = ""
+    mUltimaMarca = "": mUltimaPratica = 0
+    ImpostaMarca ""
+    lblUltimaMarca.Caption = ""
     lblMessaggio.Caption = ""
     txtDataPratica.Text = ""
     txtDataPratica.Text = Format$(Date, "dd/mm/yyyy")     ' proposta: pratica registrata oggi
     txtCognome.SetFocus
+End Sub
+
+' ----------------------------------------------------------- marca della pratica in corso
+' Regola: entro i 6 mesi di validita' della pratica (rispetto alla seduta scelta) un'altra prova usa
+' la stessa marca -> la propongo dall'ultima prenotazione. Pratica scaduta o pratica nuova -> serve
+' una marca nuova: campo vuoto e sopra "Ultima marca usata" come promemoria.
+Private Sub AggiornaMarcaProposta()
+    Dim riferimento As Date, valida As Boolean
+    If Len(mUltimaMarca) = 0 Then lblUltimaMarca.Caption = "": Exit Sub
+    If cboSeduta.ListIndex >= 0 Then
+        riferimento = mDate(cboSeduta.ListIndex)
+    ElseIf mPrimaData > 0 Then
+        riferimento = mPrimaData
+    Else
+        riferimento = Date
+    End If
+    If mUltimaPratica > 0 Then
+        valida = (DataPraticaInserita() = mUltimaPratica) And (riferimento <= DateAdd("m", MesiValiditaPratica(), mUltimaPratica))
+    End If
+    If valida Then
+        If mMarcaAuto Or Len(Trim$(txtMarca.Text)) = 0 Then ImpostaMarca mUltimaMarca: mMarcaAuto = True
+        lblUltimaMarca.ForeColor = RGB(22, 101, 52)
+        lblUltimaMarca.Caption = "stessa pratica: stessa marca"
+    Else
+        If mMarcaAuto Then ImpostaMarca "": mMarcaAuto = False
+        lblUltimaMarca.ForeColor = RGB(154, 52, 18)
+        lblUltimaMarca.Caption = "Ultima marca usata: " & mUltimaMarca
+    End If
+End Sub
+
+' Scrive la marca nel campo (prefisso nella tendina, cifre nella casella)
+Private Sub ImpostaMarca(ByVal marca As String)
+    Dim i As Long
+    mImpostoMarca = True
+    If Len(marca) = 0 Then
+        txtMarca.Text = ""
+        mMarcaAuto = False
+    Else
+        For i = 0 To cboPrefisso.ListCount - 1
+            If Left$(marca, Len(cboPrefisso.List(i))) = cboPrefisso.List(i) Then
+                cboPrefisso.ListIndex = i
+                marca = Mid$(marca, Len(cboPrefisso.List(i)) + 1)
+                Exit For
+            End If
+        Next i
+        txtMarca.Text = marca
+    End If
+    mImpostoMarca = False
+End Sub
+
+Private Sub txtMarca_Change()
+    If Not mImpostoMarca Then mMarcaAuto = False          ' scritta a mano: non la tocco piu'
 End Sub
 
 Private Sub txtMarca_KeyPress(ByVal KeyAscii As MSForms.ReturnInteger)
@@ -451,7 +518,7 @@ Private Sub txtDataPratica_Change()
     Else
         lblScadenza.ForeColor = RGB(22, 101, 52)
     End If
-    If Len(Trim$(txtDataPratica.Text)) = 10 Then AggiornaPrimaData
+    If Len(Trim$(txtDataPratica.Text)) = 10 Then AggiornaPrimaData: AggiornaMarcaProposta
 End Sub
 
 ' ----------------------------------------------------------- prima data utile
@@ -478,6 +545,7 @@ End Sub
 
 Private Sub cboSeduta_Change()
     MostraTurni
+    If Not lblUltimaMarca Is Nothing Then AggiornaMarcaProposta
 End Sub
 
 ' ----------------------------------------------------------- prenota
